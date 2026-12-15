@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -613,7 +614,7 @@ func TestAFailedKeyOperationKeepsItsOwnErrorWhenItsEventCannotBeStored(t *testin
 	_, err := audited(context.Background(), &KeyManager{}, unavailable, domain.Actor{}, eventOfOperation[opRetireKey],
 		func() (struct{}, map[string]any, error) { return struct{}{}, nil, cause })
 
-	if err != cause {
+	if !errors.Is(err, cause) {
 		t.Errorf("audited = %v, want the operation's own error", err)
 	}
 }
