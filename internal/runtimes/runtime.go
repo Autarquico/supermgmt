@@ -144,7 +144,6 @@ type SetupMeta struct {
 	Units          []UnitGrant  `json:"units"`
 	LogsMode       LogsMode     `json:"logs_mode"`
 	DockerAccess   bool         `json:"docker_access"`
-	DeployRoot     string       `json:"deploy_root,omitempty"`
 	KeyRef         string       `json:"key_ref"`
 	KeyVersion     int          `json:"key_version"`
 	KeyFingerprint string       `json:"key_fingerprint"`

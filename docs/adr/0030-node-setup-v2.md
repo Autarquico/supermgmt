@@ -1,6 +1,6 @@
 # ADR-0030: node.setup v2 — `deploy_root` and `docker.compose.deploy`
 
-- Status: Accepted
+- Status: Partly superseded by ADR-0043: `docker.compose.deploy` was retired with deployments, and `deploy_root` was removed from node.setup (#122)
 - Spec: §12, §17, §20.3 step 9, §21, §46 (ADR-0009 row); extends ADR-0009, ADR-0006, ADR-0010
 
 ## Context

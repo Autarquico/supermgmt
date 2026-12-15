@@ -1,6 +1,6 @@
 # ADR-0006: Pinned compose-go and CLI equivalence
 
-- Status: Accepted
+- Status: Superseded by ADR-0043 (compose-go left go.mod with the deployment engine)
 - Spec: §20.3 steps 1–6 and 10, §35; ADR-0007, ADR-0010
 
 ## Context

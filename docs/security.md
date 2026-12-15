@@ -362,7 +362,7 @@ These rules are enforced in the application layer before policy. They hold for t
 - approve or reject a job;
 - perform a credential-issuing action (API tokens, MCP tokens, enrollment), register or delete MCP clients, or write identities or role bindings (`MCP_ACTION_FORBIDDEN`);
 - open an interactive node session (`node.connect`) or resolve an interrupted job (`job.resolve`);
-- delete a Proxmox snapshot, or plan a setup that grants Docker or service rights, writes a deploy root, issues a Proxmox token, installs the log broker or re-runs a setup on a node already set up or behind a tunnel;
+- delete a Proxmox snapshot, or plan a setup that grants Docker or service rights, issues a Proxmox token, installs the log broker or re-runs a setup on a node already set up or behind a tunnel;
 - name a file or an agent as a node's admin credential, pin a host key the daemon did not scan, or change a node's host key.
 
 An operational-or-higher write by an MCP identity always needs approval, and approval is bound to the exact plan hash.

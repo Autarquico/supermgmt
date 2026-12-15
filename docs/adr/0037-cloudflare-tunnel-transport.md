@@ -1,6 +1,6 @@
 # ADR-0037: Reaching SSH nodes through Cloudflare Tunnel
 
-- Status: Proposed
+- Status: Accepted
 - Spec: §8.4, §12, §16, §25; spec `docs/specs/cloudflare-tunnel-transport.md`; ADR-0009, ADR-0015, ADR-0030, ADR-0034, ADR-0035, ADR-0036
 
 ## Context

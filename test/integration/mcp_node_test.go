@@ -231,11 +231,11 @@ func TestSetupByMCPRefusesWhatGrantsRootThroughPlanActionAndTheRawAPIAndStoresNo
 	rig.seedBareNode("bare-1")
 	session := mcpSecRigSession(t, rig, true)
 	unsafe := map[string]map[string]any{
-		"docker_access": {"docker_access": "true"},
-		"grants":        {"docker_access": "false", "grants": []any{"restart app.service"}},
-		"deploy_root":   {"docker_access": "false", "deploy_root": "/srv/x"},
-		"proxmox":       {"docker_access": "false", "proxmox": "true"},
-		"logs_mode":     {"docker_access": "false", "logs_mode": "broker"},
+		"docker_access":       {"docker_access": "true"},
+		"grants":              {"docker_access": "false", "grants": []any{"restart app.service"}},
+		"proxmox":             {"docker_access": "false", "proxmox": "true"},
+		"retired deploy_root": {"docker_access": "false", "deploy_root": "/srv/x"},
+		"logs_mode":           {"docker_access": "false", "logs_mode": "broker"},
 	}
 	for name, params := range unsafe {
 		t.Run(name, func(t *testing.T) {

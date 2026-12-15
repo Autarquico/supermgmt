@@ -1,6 +1,6 @@
 # ADR-0035: Upgrade paths, migration fixtures and crash points
 
-- Status: Proposed
+- Status: Accepted
 - Spec: §26, §29.1, §29.3, §31 M6 ("beta migration tests"), §32; ADR-0020, ADR-0027, ADR-0034
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0036: Distribution, notices and platform claims
 
-- Status: Proposed
+- Status: Accepted
 - Spec: §5, §35, §36, §41, §42; ADR-0019, ADR-0027, ADR-0034
 
 ## Context

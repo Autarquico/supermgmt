@@ -137,11 +137,11 @@ func TestSetupProvisionsVerifiesAndOnlyThenRecordsTheCapability(t *testing.T) {
 		t.Fatal("node.setup capability not recorded")
 	}
 	want := runtimes.SetupMeta{
-		SetupVersion: runtimes.SetupVersion, SystemctlPath: "/usr/bin/systemctl", LogsMode: runtimes.LogsJournalGroup, DeployRoot: "/srv/supermgmt",
+		SetupVersion: runtimes.SetupVersion, SystemctlPath: "/usr/bin/systemctl", LogsMode: runtimes.LogsJournalGroup,
 		KeyRef: "secret://ssh/default", KeyVersion: 1, KeyFingerprint: "SHA256:identity",
 	}
 	if meta.SetupVersion != want.SetupVersion || meta.SystemctlPath != want.SystemctlPath || meta.LogsMode != want.LogsMode ||
-		meta.KeyRef != want.KeyRef || meta.KeyVersion != 1 || meta.KeyFingerprint != want.KeyFingerprint || meta.DockerAccess || meta.DeployRoot != want.DeployRoot {
+		meta.KeyRef != want.KeyRef || meta.KeyVersion != 1 || meta.KeyFingerprint != want.KeyFingerprint || meta.DockerAccess {
 		t.Errorf("metadata = %+v, want %+v", meta, want)
 	}
 	admin := s.dialer.as("admin")
@@ -165,33 +165,6 @@ func TestSetupProvisionsVerifiesAndOnlyThenRecordsTheCapability(t *testing.T) {
 	}
 }
 
-func TestSetupV2CreatesDeployRoot(t *testing.T) {
-	t.Run("deploy_root is created through sudo", func(t *testing.T) {
-		s := newSetting(t)
-		s.setupPlan(defaultSetup())
-
-		mustf(t, s.run(), "setup")
-
-		admin := s.dialer.as("admin")
-		if admin.count("setup.deploy_root.sudo") != 1 || admin.count("setup.deploy_root") != 0 {
-			t.Errorf("admin ran %v", admin.ran())
-		}
-	})
-	t.Run("a deploy_root that cannot be created fails the setup", func(t *testing.T) {
-		s := newSetting(t)
-		s.dialer.as("admin").exit("setup.deploy_root.sudo", 1)
-		s.setupPlan(defaultSetup())
-
-		wantError(t, s.run(), smerr.CodeCapabilityUnavailable, "")
-		if _, ok := s.setupCapability(); ok {
-			t.Error("capability recorded although deploy_root is missing")
-		}
-		if ends := s.events("node.setup.privileged_session"); len(ends) != 2 || ends[1].Result != domain.ResultFailed {
-			t.Errorf("the failed session must be closed in the audit trail: %+v", ends)
-		}
-	})
-}
-
 func TestRerunningSetupUpgradesAVersion1Node(t *testing.T) {
 	s := newSetting(t)
 	v1 := runtimes.SetupMeta{SetupVersion: 1, SystemctlPath: "/usr/bin/systemctl", LogsMode: runtimes.LogsJournalGroup, KeyRef: "secret://ssh/default", KeyVersion: 1}
@@ -205,36 +178,8 @@ func TestRerunningSetupUpgradesAVersion1Node(t *testing.T) {
 	mustf(t, s.run(), "setup")
 
 	meta, ok := s.setupCapability()
-	if !ok || meta.SetupVersion != runtimes.SetupVersion || meta.DeployRoot != "/srv/supermgmt" {
-		t.Errorf("metadata = %+v, want the current setup_version with the default deploy_root", meta)
-	}
-}
-
-func TestDeployRootOfTheSetupParameters(t *testing.T) {
-	tests := []struct {
-		name   string
-		params map[string]any
-		want   string
-		bad    bool
-	}{
-		{"absent means the default", map[string]any{}, "/srv/supermgmt", false},
-		{"explicit", map[string]any{"deploy_root": "/opt/deploy"}, "/opt/deploy", false},
-		{"relative", map[string]any{"deploy_root": "opt/deploy"}, "", true},
-		{"not clean", map[string]any{"deploy_root": "/opt/../etc"}, "", true},
-		{"empty", map[string]any{"deploy_root": ""}, "", true},
-		{"not a string", map[string]any{"deploy_root": 7}, "", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := deployRootOf(tt.params)
-			if tt.bad {
-				wantError(t, err, smerr.CodeInvalidArgument, "")
-				return
-			}
-			if err != nil || got != tt.want {
-				t.Errorf("deployRootOf = %q, %v; want %q", got, err, tt.want)
-			}
-		})
+	if !ok || meta.SetupVersion != runtimes.SetupVersion {
+		t.Errorf("metadata = %+v, want the current setup_version", meta)
 	}
 }
 
@@ -458,6 +403,7 @@ func TestSetupParametersAreValidatedWhenPlanning(t *testing.T) {
 		"unit with a shell character":  {"docker_access": "false", "logs_mode": "journal-group", "grants": []any{"restart x;rm.service"}},
 		"docker access has no default": {"logs_mode": "journal-group"},
 		"unknown parameter":            {"docker_access": "false", "logs_mode": "journal-group", "user": "root"},
+		"retired deploy_root":          {"docker_access": "false", "logs_mode": "journal-group", "deploy_root": "/srv/supermgmt"},
 	} {
 		_, err := s.plans.Create(context.Background(), s.caller(s.admin), PlanRequest{
 			Action: "node.setup", Target: domain.ResourceRef{Type: domain.ResourceNode, ID: s.node.ID}, Parameters: params,
