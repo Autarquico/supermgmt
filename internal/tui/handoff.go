@@ -153,8 +153,14 @@ func dropInterruptWhileHandingOff(m tea.Model, msg tea.Msg) tea.Msg {
 	return msg
 }
 
+// handoffInterrupt reports whether an interrupt now belongs to a handoff. A
+// clock that stepped back gives a negative elapsed time, which does not count.
 func (m *Model) handoffInterrupt() bool {
-	return m.handingOff || (!m.handedBack.IsZero() && m.wallClock.Now().Sub(m.handedBack) < interruptGrace)
+	if m.handingOff {
+		return true
+	}
+	elapsed := m.wallClock.Now().Sub(m.handedBack)
+	return !m.handedBack.IsZero() && elapsed >= 0 && elapsed < interruptGrace
 }
 
 // exitOutcome maps the ExecProcess error to Handoff.Done's arguments.

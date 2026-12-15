@@ -1048,6 +1048,10 @@ func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
 	if !interrupted() {
 		t.Error("an interrupt after the grace period was dropped")
 	}
+	clock.at = m.handedBack.Add(-time.Hour)
+	if !interrupted() {
+		t.Error("an interrupt after the clock stepped back was dropped")
+	}
 	if dropInterruptWhileHandingOff(m, tea.KeyPressMsg{}) == nil {
 		t.Error("a key was dropped")
 	}
