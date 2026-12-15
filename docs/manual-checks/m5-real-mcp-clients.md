@@ -63,6 +63,8 @@ Version under test: ______ (record). Token in a file: `sm mcp clients add claude
 
 Client under test: MCP Inspector, version ______ (record). Authorization server: Keycloak ______ (record). Configuration as in [configuration.md](../configuration.md#mcp), `jwks_url` set.
 
+**Automated cover, not evidence:** `TestE2E_MCPRemoteKeycloak` (job `e2e-mcp`) runs rows 4.1, 4.2, 4.6, 4.7 and 4.8 against Keycloak 26.4.7 with the Go SDK as the client, after real authorization code flows with PKCE. It does not replace the rows: no Inspector, no recorded run. Rows 4.3 to 4.5 and 4.9 are manual only.
+
 | # | Check | Expected by the code | Evidence |
 |---|---|---|---|
 | 4.1 | `curl -i https://<origin>/mcp` with no token | `401` with `WWW-Authenticate: Bearer resource_metadata="https://<origin>/.well-known/oauth-protected-resource/mcp", scope="supermgmt:mcp"`. | ______ |
@@ -79,6 +81,8 @@ Client under test: MCP Inspector, version ______ (record). Authorization server:
 
 Decode the real access token (header and payload) and record them with secrets and `sub` redacted.
 
+**Automated cover, not evidence:** `TestE2E_MCPRemoteKeycloak` checks 5.1 and 5.2 (header and claims of a Keycloak token), 5.3 (the `resource` parameter at the authorization and the token request, and what Keycloak does with it; the test skips with the reason if Keycloak does not put it into `aud`), 5.8 (ID token as bearer) and 5.9 (a Keycloak token for another resource). Rows 5.4 to 5.7 and 5.10 are manual only.
+
 | # | Check | Expected by the code | Evidence |
 |---|---|---|---|
 | 5.1 | Header `typ` of the access token | `at+jwt` (RFC 9068). **If it is `JWT`, this issuer cannot be used with `jwks_url`; use introspection** (row 6.1). Record the header. | ______ |
@@ -94,6 +98,8 @@ Decode the real access token (header and payload) and record them with secrets a
 
 ## 6. Remote: introspection
 
+**Automated cover, not evidence:** `TestE2E_MCPRemoteKeycloak` (subtest `introspection`) runs 6.1, 6.3 (session end, and revocation at `/revoke`, which skips with the reason if Keycloak keeps the token active) and 6.4 (the secret is in no journal or database) against Keycloak 26.4.7. 6.5 is covered only in that the server's client authentication is accepted; 6.2 is not asserted separately.
+
 | # | Check | Expected | Evidence |
 |---|---|---|---|
 | 6.1 | Configure `introspection_url`, `introspection_client_id` and `introspection_client_secret_ref` (secret imported with `sm secrets import`); remove `jwks_url` | The server starts. A real token is accepted if the response has `active: true`, `iss`, `aud`, `exp`, `iat`, `client_id`, `scope`. **Record every field the real endpoint omits;** a missing `iat` or `client_id` is refused by design. | ______ |
@@ -103,6 +109,8 @@ Decode the real access token (header and payload) and record them with secrets a
 | 6.5 | Does the endpoint accept the resource server's client authentication method used (HTTP Basic or body credentials)? | Record which the code uses and which the server needs; fix the code if they differ. | ______ |
 
 ## 7. Remote: lifecycle and abuse
+
+**Automated cover, not evidence:** `TestE2E_MCPRemoteKeycloak` runs 7.1, 7.2 and 7.3 (subtest `7.1 7.2 7.3`), 7.4 (the 429 and `Retry-After`, and the count of introspections Keycloak records, in the `introspection` subtest) and 7.6 against Keycloak-issued tokens. 7.5 is manual only. No row is ticked and no result is recorded here.
 
 | # | Check | Expected | Evidence |
 |---|---|---|---|

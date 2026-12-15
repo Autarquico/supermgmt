@@ -44,6 +44,37 @@ type ClientSpec struct {
 	Public       bool     // no client secret
 	RedirectURIs []string // exact URIs for the authorization code flow
 	DeviceGrant  bool     // allow the OAuth 2.0 device authorization grant
+	// Attributes are further client attributes (for example RFC9068AccessTokens).
+	Attributes map[string]string
+	// DefaultScopes, when set, replaces the realm's default client scopes ("basic" carries sub).
+	DefaultScopes []string
+	// Mappers are protocol mappers of the client (see AudienceMapper, HardcodedClaimMapper).
+	Mappers []map[string]any
+}
+
+// RFC9068AccessTokens makes a client's access tokens carry the header type "at+jwt".
+var RFC9068AccessTokens = map[string]string{"access.token.header.type.rfc9068": "true"}
+
+// AudienceMapper adds a fixed audience (a resource URI) and/or a client's id to the access
+// token's aud and to its introspection response.
+func AudienceMapper(name, customAudience, clientAudience string) map[string]any {
+	config := map[string]string{"access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true"}
+	if customAudience != "" {
+		config["included.custom.audience"] = customAudience
+	}
+	if clientAudience != "" {
+		config["included.client.audience"] = clientAudience
+	}
+	return map[string]any{"name": name, "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": config}
+}
+
+// HardcodedClaimMapper adds a string claim with a fixed value to the access token and to its
+// introspection response.
+func HardcodedClaimMapper(claim, value string) map[string]any {
+	return map[string]any{"name": "claim-" + claim, "protocol": "openid-connect", "protocolMapper": "oidc-hardcoded-claim-mapper", "config": map[string]string{
+		"claim.name": claim, "claim.value": value, "jsonType.label": "String",
+		"access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true", "userinfo.token.claim": "false",
+	}}
 }
 
 // Keycloak is a running Keycloak (start-dev, HTTPS, in-memory H2) with the realm KeycloakRealm.
@@ -206,8 +237,18 @@ func clientRepresentation(s ClientSpec, secret string) map[string]any {
 		"standardFlowEnabled": true, "directAccessGrantsEnabled": false, "redirectUris": s.RedirectURIs,
 		"attributes": map[string]string{"oauth2.device.authorization.grant.enabled": strconv.FormatBool(s.DeviceGrant)},
 	}
+	attributes := rep["attributes"].(map[string]string)
+	for k, v := range s.Attributes {
+		attributes[k] = v
+	}
 	if !s.Public {
 		rep["secret"] = secret
+	}
+	if s.DefaultScopes != nil {
+		rep["defaultClientScopes"] = s.DefaultScopes
+	}
+	if s.Mappers != nil {
+		rep["protocolMappers"] = s.Mappers
 	}
 	return rep
 }
