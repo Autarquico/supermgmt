@@ -32,7 +32,11 @@ Expected: Ctrl-C reaches the remote program, not the TUI. After `exit` the TUI i
 
 ## After the six checks
 
-- Run `sm events` and confirm each session has an end event, and no temporary `sm-kh-*` directories remain in your temporary directory: `ls "${TMPDIR:-/tmp}" | grep sm-kh-` prints nothing.
+- Run `sm events` and confirm each session has an end event (`node.session.ended`), and no temporary `sm-kh-*` directories remain in your temporary directory: `ls "${TMPDIR:-/tmp}" | grep sm-kh-` prints nothing.
+- Already asserted by `make test-pty` (`test/integration/pty/pty_test.go`) with the fake `ssh`, so a human run only needs to confirm them on a real terminal and node:
+  - No `sm-kh-*` directory remains after `q`: every handoff test, through `quit`. Normal exit (item 1), nonzero exit (item 3), Ctrl-C in the child (item 6), resize (item 2) and missing `ssh` all pass through it.
+  - The session end reaches the daemon with the right reason and exit code (the request that makes the daemon emit `node.session.ended`): `TestHandoffRestoresTerminalAfterNormalExit` (exited, 0), `TestHandoffShowsNonZeroExitCode` (exited, 3), `TestCtrlCInTheChildDoesNotKillTheTUI` (exited, 130), `TestResizeDuringHandoffIsUsedByTheNextFrame` (exited, 0), `TestHandoffWithMissingSSHShowsErrorAndEndsSessionAsLaunchFailed` (launch_failed). The PTY tests use a fake daemon, so the event row in `sm events` itself is asserted by `internal/app/sessions_test.go` and stays a human check here.
+  - Rows 1, 3 and 6 (return, notice text, Ctrl-C reaching the child) and the frame width after a resize (row 2) are asserted against a pseudo-terminal; what stays human is how a real emulator (Terminal.app, iTerm2) draws and scrolls, rows 2 and 4 in full, and row 5 (remote lazydocker).
 - Report anything unexpected even if the item passes.
 
 ## Results
