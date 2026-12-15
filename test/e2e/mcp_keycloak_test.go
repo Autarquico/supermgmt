@@ -76,10 +76,11 @@ func newKeycloakMCP(t *testing.T) *kcMCP {
 	w := &kcMCP{kc: kc, resource: resource, base: base, seen: map[string]string{}}
 	// The audience is put into the token by a mapper: that is the configuration this test found
 	// necessary (see the RFC 8707 subtest for what the resource parameter does by itself).
-	w.mcp = publicClient("mcp-agent", scopes, harness.AudienceMapper("aud-resource", resource, kcIntrospectID))
-	w.elsewhere = publicClient("mcp-elsewhere", scopes, harness.AudienceMapper("aud-elsewhere", kcOtherResource, ""))
+	w.mcp = publicClient("mcp-agent", scopes, harness.AudienceMapper("aud-resource", resource),
+		harness.ClientAudienceMapper("aud-introspect", kcIntrospectID))
+	w.elsewhere = publicClient("mcp-elsewhere", scopes, harness.AudienceMapper("aud-elsewhere", kcOtherResource))
 	w.bare = publicClient("mcp-bare", scopes)
-	w.noScope = publicClient("mcp-noscope", []string{"basic"}, harness.AudienceMapper("aud-resource", resource, ""))
+	w.noScope = publicClient("mcp-noscope", []string{"basic"}, harness.AudienceMapper("aud-resource", resource))
 	w.introspector = kc.CreateClient(ctx, t, harness.ClientSpec{ID: kcIntrospectID})
 
 	operator := harness.NewClient(t)
@@ -393,7 +394,7 @@ func TestE2E_MCPRemoteKeycloak(t *testing.T) {
 		w.t = t
 		w.kc.RecordIntrospections(context.Background(), t)
 		secret := w.introspector.Secret
-		w.operator.Must(context.Background(), secret+"\n", "secrets", "import", "--name", kcSecretName)
+		w.srv.ImportSecretOffline(context.Background(), kcSecretName, secret) // an online import waits for approval
 		introspection := fmt.Sprintf("        introspection_url: %s\n        introspection_client_id: %s\n        introspection_client_secret_ref: secret://%s\n",
 			w.kc.IntrospectionURL(), kcIntrospectID, kcSecretName)
 		w.configure(introspection)
@@ -474,7 +475,7 @@ func TestE2E_MCPRemoteKeycloak(t *testing.T) {
 		t.Run("6.4 a wrong introspection client secret refuses the token and leaks nothing", func(t *testing.T) {
 			w.t = t
 			wrong := "wrong-" + harness.Suffix()
-			w.operator.Must(context.Background(), wrong+"\n", "secrets", "import", "--name", kcWrongSecret)
+			w.srv.ImportSecretOffline(context.Background(), kcWrongSecret, wrong)
 			w.configure(strings.Replace(introspection, kcSecretName, kcWrongSecret, 1))
 			tokens := w.agentTokens(harness.DexUser)
 			w.wantStatus(tokens.AccessToken, http.StatusUnauthorized)

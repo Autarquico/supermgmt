@@ -55,17 +55,23 @@ type ClientSpec struct {
 // RFC9068AccessTokens makes a client's access tokens carry the header type "at+jwt".
 var RFC9068AccessTokens = map[string]string{"access.token.header.type.rfc9068": "true"}
 
-// AudienceMapper adds a fixed audience (a resource URI) and/or a client's id to the access
-// token's aud and to its introspection response.
-func AudienceMapper(name, customAudience, clientAudience string) map[string]any {
-	config := map[string]string{"access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true"}
-	if customAudience != "" {
-		config["included.custom.audience"] = customAudience
-	}
-	if clientAudience != "" {
-		config["included.client.audience"] = clientAudience
-	}
-	return map[string]any{"name": name, "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": config}
+// AudienceMapper adds a fixed audience (a resource URI) to the access token's aud and to its
+// introspection response.
+func AudienceMapper(name, audience string) map[string]any {
+	return audienceMapper(name, "included.custom.audience", audience)
+}
+
+// ClientAudienceMapper adds a client's id to the access token's aud and to its introspection
+// response. It is a mapper of its own: Keycloak reads the custom audience only when a mapper
+// names no client.
+func ClientAudienceMapper(name, clientID string) map[string]any {
+	return audienceMapper(name, "included.client.audience", clientID)
+}
+
+func audienceMapper(name, key, audience string) map[string]any {
+	return map[string]any{"name": name, "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": map[string]string{
+		key: audience, "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true",
+	}}
 }
 
 // HardcodedClaimMapper adds a string claim with a fixed value to the access token and to its

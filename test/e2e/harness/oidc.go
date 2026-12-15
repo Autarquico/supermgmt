@@ -76,14 +76,22 @@ func (s *Server) EnableOIDC(ctx context.Context, d *Dex) {
 	s.enableOIDC(ctx, d.Issuer, d.ClientID, d.ClientSecret)
 }
 
-func (s *Server) enableOIDC(ctx context.Context, issuer, clientID, clientSecret string) {
+// ImportSecretOffline stops the service and seals a value the server reads at start (an IdP
+// client secret) straight into its store, without the approval an online import asks for. The
+// service stays stopped until the next restart.
+func (s *Server) ImportSecretOffline(ctx context.Context, name, value string) {
 	s.t.Helper()
 	s.C.MustExec(ctx, "systemctl", "stop", "supermgmt")
-	res := s.C.Exec(ctx, clientSecret+"\n", "runuser", "-u", "supermgmt", "--", ServerBinary, "secrets", "import", "--offline",
-		"--name", OIDCSecretName, "--config", ServerConfig)
+	res := s.C.Exec(ctx, value+"\n", "runuser", "-u", "supermgmt", "--", ServerBinary, "secrets", "import", "--offline",
+		"--name", name, "--config", ServerConfig)
 	if res.Code != 0 {
 		s.t.Fatalf("sm secrets import --offline exited %d\n%s", res.Code, res.Output())
 	}
+}
+
+func (s *Server) enableOIDC(ctx context.Context, issuer, clientID, clientSecret string) {
+	s.t.Helper()
+	s.ImportSecretOffline(ctx, OIDCSecretName, clientSecret)
 	s.AppendConfig(ctx, fmt.Sprintf(`auth:
     oidc:
         enabled: true
