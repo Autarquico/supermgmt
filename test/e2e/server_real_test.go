@@ -190,7 +190,7 @@ func realProxy(t *testing.T, mode harness.TLSMode) {
 	})
 
 	t.Run("a request the proxy does not mark as https is refused with 400 (6.2)", func(t *testing.T) {
-		if got := srv.NotHTTPSStatus(ctx, "/health/ready"); got != "400" {
+		if got := srv.NotHTTPSStatus(ctx, "/api/v1/me"); got != "400" { // health probes are exempt
 			t.Fatalf("status without X-Forwarded-Proto: https = %q, want 400", got)
 		}
 	})

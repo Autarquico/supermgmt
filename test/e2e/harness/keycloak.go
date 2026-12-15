@@ -297,9 +297,18 @@ func (b *KeycloakBrowser) SignIn(ctx context.Context, authURL string) (int, erro
 	return b.walk(ctx, authURL, "")
 }
 
-// ApproveDevice opens the verification page, enters the user code and signs in.
+// ApproveDevice opens the verification page with the user code in its query (RFC 8628 §3.3.1),
+// signs in and consents. Keycloak's code-entry form posts to the same path as its device
+// authorization endpoint, which answers a browser without a client_id with invalid_client.
 func (b *KeycloakBrowser) ApproveDevice(ctx context.Context, verificationURI, userCode string) (int, error) {
-	return b.walk(ctx, verificationURI, userCode)
+	u, err := url.Parse(verificationURI)
+	if err != nil {
+		return 0, err
+	}
+	q := u.Query()
+	q.Set("user_code", userCode)
+	u.RawQuery = q.Encode()
+	return b.walk(ctx, u.String(), userCode)
 }
 
 var (

@@ -5,7 +5,9 @@ package harness
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -211,6 +213,9 @@ func (c *Client) StoredToken(profile string) string {
 		}
 	}
 	raw, err := os.ReadFile(filepath.Join(home, "supermgmt", "credentials.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "" // nothing was ever stored
+	}
 	if err != nil {
 		c.t.Fatalf("read the credential file: %v", err)
 	}
