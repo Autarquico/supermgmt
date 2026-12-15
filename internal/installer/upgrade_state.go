@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -209,17 +210,31 @@ func (u *upgrader) clearState() error {
 type semver struct {
 	nums [3]int
 	pre  []string
+	// commits counts the commits since the tag in a `git describe` build:
+	// v0.1.0-rc.4-25-g2ce10c7 is rc.4 plus 25 commits, so it ranks after rc.4
+	// and before rc.5 (strict semver would rank it above rc.5).
+	commits int
 }
+
+// describeSuffix is what `git describe --tags --dirty` appends to a tag when
+// the build is not the tagged commit.
+var describeSuffix = regexp.MustCompile(`-([0-9]+)-g[0-9a-f]+$`)
 
 func parseSemver(s string) (semver, bool) {
 	s = strings.TrimPrefix(strings.TrimSpace(s), "v")
 	s, _, _ = strings.Cut(s, "+")
+	s = strings.TrimSuffix(s, "-dirty")
+	var commits int
+	if m := describeSuffix.FindStringSubmatchIndex(s); m != nil {
+		commits, _ = strconv.Atoi(s[m[2]:m[3]])
+		s = s[:m[0]]
+	}
 	core, pre, hasPre := strings.Cut(s, "-")
 	parts := strings.Split(core, ".")
 	if len(parts) != 3 {
 		return semver{}, false
 	}
-	var v semver
+	v := semver{commits: commits}
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 0 {
@@ -236,7 +251,8 @@ func parseSemver(s string) (semver, bool) {
 	return v, true
 }
 
-// compareVersions orders two release versions; ok is false when either is not semver.
+// compareVersions orders two versions: semver tags and the `git describe`
+// builds made from them. ok is false when either is neither.
 func compareVersions(a, b string) (cmp int, ok bool) {
 	x, okA := parseSemver(a)
 	y, okB := parseSemver(b)
@@ -248,7 +264,10 @@ func compareVersions(a, b string) (cmp int, ok bool) {
 			return x.nums[i] - y.nums[i], true
 		}
 	}
-	return comparePrerelease(x.pre, y.pre), true
+	if c := comparePrerelease(x.pre, y.pre); c != 0 {
+		return c, true
+	}
+	return x.commits - y.commits, true
 }
 
 // comparePrerelease follows semver: a release outranks any prerelease, numeric

@@ -407,6 +407,14 @@ func TestCompareVersions(t *testing.T) {
 		{"dev", "1.2.3", 0, false},
 		{"1.2", "1.2.3", 0, false},
 		{"1.2.3-", "1.2.3", 0, false},
+		{"v0.1.0-rc.4-25-g2ce10c7", "v0.1.0-rc.5", -1, true},
+		{"v0.1.0-rc.4-25-g2ce10c7", "v0.1.0-rc.4", 1, true},
+		{"v0.1.0-rc.4-25-g2ce10c7", "v0.1.0-rc.4-3-gabc1234", 1, true},
+		{"v0.1.0-rc.4-25-g2ce10c7", "v0.1.0", -1, true},
+		{"v0.1.0-5-gabc1234", "v0.1.0", 1, true},
+		{"v0.1.0-5-gabc1234", "v0.1.1-rc.1", -1, true},
+		{"v0.1.0-rc.4-25-g2ce10c7-dirty", "v0.1.0-rc.5", -1, true},
+		{"v0.1.0-rc.5-dirty", "v0.1.0-rc.5", 0, true},
 	}
 	for _, tc := range tests {
 		got, ok := compareVersions(tc.a, tc.b)
