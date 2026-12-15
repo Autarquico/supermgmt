@@ -12,6 +12,7 @@ import (
 	"github.com/autarquico/supermgmt/internal/domain"
 	smerr "github.com/autarquico/supermgmt/internal/errors"
 	"github.com/autarquico/supermgmt/internal/jobs"
+	"github.com/autarquico/supermgmt/internal/policy"
 	"github.com/autarquico/supermgmt/internal/runtimes"
 	"github.com/autarquico/supermgmt/internal/transport"
 	"github.com/autarquico/supermgmt/internal/transport/ssh/templates"
@@ -60,7 +61,7 @@ func (s *Services) Act(ctx context.Context, by Caller, id domain.ID, verb domain
 		if err != nil {
 			return Submission{}, err
 		}
-		if err := s.requireGrant(ctx, tx, id, verb); err != nil {
+		if err := s.requireGrant(ctx, tx, actor, b.target.Ref, verb); err != nil {
 			return Submission{}, err
 		}
 		return s.plans.planAndSubmit(ctx, tx, by, actor, b, res)
@@ -68,8 +69,10 @@ func (s *Services) Act(ctx context.Context, by Caller, id domain.ID, verb domain
 }
 
 // requireGrant refuses a verb that node.setup did not grant on this service.
-func (s *Services) requireGrant(ctx context.Context, q database.Querier, id domain.ID, verb domain.ServiceVerb) error {
-	svc, err := database.GetService(ctx, q, id)
+// The refusal is audited like any CAPABILITY_UNAVAILABLE decision and the
+// event is committed with it.
+func (s *Services) requireGrant(ctx context.Context, q database.Querier, actor domain.Actor, target domain.ResourceRef, verb domain.ServiceVerb) error {
+	svc, err := database.GetService(ctx, q, target.ID)
 	if err != nil {
 		return err
 	}
@@ -77,10 +80,18 @@ func (s *Services) requireGrant(ctx context.Context, q database.Querier, id doma
 	if err != nil {
 		return err
 	}
-	return grantError(svc, setup, verb)
+	refusal := grantError(svc, setup, verb)
+	if refusal == nil {
+		return nil
+	}
+	res := policy.Result{Decision: policy.DecisionCapabilityUnavailable, Reason: refusal.Reason}
+	if err := s.auditDecision(ctx, q, actor, verb.Action(), target, res); err != nil {
+		return err
+	}
+	return reject(refusal)
 }
 
-func grantError(svc domain.Service, setup *runtimes.SetupMeta, verb domain.ServiceVerb) error {
+func grantError(svc domain.Service, setup *runtimes.SetupMeta, verb domain.ServiceVerb) *smerr.Error {
 	switch {
 	case setup == nil:
 		return smerr.New(smerr.CodeCapabilityUnavailable, "", "the node has not completed node.setup")

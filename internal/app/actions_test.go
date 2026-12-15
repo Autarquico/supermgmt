@@ -83,6 +83,17 @@ func TestActRefusesWhatSetupDidNotGrant(t *testing.T) {
 	if jobs, _ := n.store.List(ctx, n.db.Reader(), jobs.ListFilter{}); len(jobs) != 0 {
 		t.Errorf("a refused action left %d jobs", len(jobs))
 	}
+	refusals := n.events("policy.capability_unavailable")
+	if len(refusals) != 2 {
+		t.Fatalf("refusals audited = %d, want one per refused action", len(refusals))
+	}
+	for i, wantReason := range []string{"", string(smerr.ReasonUnitNotEligible)} {
+		e := refusals[i]
+		if e.Result != domain.ResultDenied || e.ActorID != n.alice || e.ResourceID != n.service.ID ||
+			e.Data["action"] != domain.VerbRestart.Action() || e.Data["reason"] != wantReason {
+			t.Errorf("refusal %d = %+v, want denied service.restart by alice on the service, reason %q", i, e, wantReason)
+		}
+	}
 }
 
 func TestActInProductionWaitsForApprovalWithAPlan(t *testing.T) {
