@@ -19,6 +19,8 @@ cross-build
 govulncheck
 release-snapshot
 install-sh
+install-old-openssh
+keyring-test
 api-check
 workflow-policy
 e2e-server

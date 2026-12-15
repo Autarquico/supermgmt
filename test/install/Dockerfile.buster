@@ -1,0 +1,11 @@
+# A host whose OpenSSH predates 8.2 (Debian 10 "buster" ships 7.9), for test/install/old-openssh.sh.
+# Buster is archived: its packages come from archive.debian.org, whose Release files have expired.
+FROM debian:buster-slim@sha256:bb3dc79fddbca7e8903248ab916bb775c96ec61014b3d02b4f06043b604726dc
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN printf 'deb http://archive.debian.org/debian buster main\n' >/etc/apt/sources.list \
+ && printf 'Acquire::Check-Valid-Until "false";\n' >/etc/apt/apt.conf.d/10archive \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends curl ca-certificates openssh-client \
+ && rm -rf /var/lib/apt/lists/*
