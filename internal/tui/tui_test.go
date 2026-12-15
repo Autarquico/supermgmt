@@ -15,6 +15,7 @@ import (
 
 	"github.com/autarquico/supermgmt/internal/api/wire"
 	"github.com/autarquico/supermgmt/internal/domain"
+	"github.com/autarquico/supermgmt/internal/domain/domaintest"
 	smerr "github.com/autarquico/supermgmt/internal/errors"
 )
 
@@ -1028,7 +1029,7 @@ func completesWithin(t *testing.T, limit time.Duration, what string, fn func()) 
 
 func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
 	m := New(newFake(), Options{})
-	clock := &stepClock{at: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)}
+	clock := domaintest.NewFakeClock(time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC))
 	m.wallClock = clock
 	interrupted := func() bool { return dropInterruptWhileHandingOff(m, tea.InterruptMsg{}) != nil }
 
@@ -1040,15 +1041,15 @@ func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
 		t.Error("an interrupt during a handoff reached the TUI")
 	}
 	m.onHandoffEnded(handoffEndedMsg{})
-	clock.at = clock.at.Add(interruptGrace - time.Millisecond)
+	clock.Advance(interruptGrace - time.Millisecond)
 	if interrupted() {
 		t.Error("an interrupt right after the handoff ended reached the TUI")
 	}
-	clock.at = clock.at.Add(time.Millisecond)
+	clock.Advance(time.Millisecond)
 	if !interrupted() {
 		t.Error("an interrupt after the grace period was dropped")
 	}
-	clock.at = m.handedBack.Add(-time.Hour)
+	clock.Set(m.handedBack.Add(-time.Hour))
 	if !interrupted() {
 		t.Error("an interrupt after the clock stepped back was dropped")
 	}
@@ -1056,7 +1057,3 @@ func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
 		t.Error("a key was dropped")
 	}
 }
-
-type stepClock struct{ at time.Time }
-
-func (c *stepClock) Now() time.Time { return c.at }

@@ -159,8 +159,11 @@ func (m *Model) handoffInterrupt() bool {
 	if m.handingOff {
 		return true
 	}
+	if m.handedBack.IsZero() {
+		return false
+	}
 	elapsed := m.wallClock.Now().Sub(m.handedBack)
-	return !m.handedBack.IsZero() && elapsed >= 0 && elapsed < interruptGrace
+	return elapsed >= 0 && elapsed < interruptGrace
 }
 
 // exitOutcome maps the ExecProcess error to Handoff.Done's arguments.
