@@ -236,7 +236,7 @@ jobs:
 
   e2e-server:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -244,8 +244,8 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: remote control (Dex, direct and proxy TLS), local mode, backup/restore, join, secret-leak scans
-        run: make e2e-server
+      - name: remote control (Dex, Keycloak, direct TLS, nginx and Caddy), SIGHUP reload, first sign-in, local mode, backup/restore, join, secret-leak scans
+        run: make e2e-server E2E_TIMEOUT=90m
 
   e2e-install:
     runs-on: ubuntu-latest

@@ -40,7 +40,9 @@ type Server struct {
 	CAFile  string // host path of the CA that signed the server certificate
 	Network *Network
 	Proxy   *Container
-	t       testing.TB
+	// notHTTPSURL is a listener of a real proxy that forwards without X-Forwarded-Proto: https.
+	notHTTPSURL string
+	t           testing.TB
 }
 
 // ServerOptions tune StartServer.
@@ -94,7 +96,7 @@ func StartServer(t testing.TB, net *Network, ca *CA, o ServerOptions) *Server {
 		if res.Code != 0 {
 			t.Fatalf("sm install server --tls direct exited %d\n%s", res.Code, res.Output())
 		}
-	case Proxy:
+	case Proxy, ProxyNginx, ProxyCaddy:
 		s.provisionProxy(ctx, t, dir)
 	default:
 		t.Fatalf("unknown TLS mode %q", o.Mode)
@@ -140,6 +142,10 @@ server:
 	leaf := s.CA.Issue(t, []string{"localhost", "sm.test"}, []string{"127.0.0.1"})
 	certPath, keyPath := leaf.WriteTo(t, dir, "proxy")
 	_ = os.Chmod(keyPath, 0o644)
+	if s.Mode != Proxy {
+		s.startRealProxy(ctx, t, dir, certPath, keyPath)
+		return
+	}
 	s.Proxy = Start(t, RunOptions{
 		Image: Image(t), Network: "container:" + c.Name,
 		Cmd:   []string{"/e2etool", "proxy", "-listen", ":8443", "-cert", "/proxy.crt", "-key", "/proxy.key", "-target", "http://127.0.0.1:8787"},

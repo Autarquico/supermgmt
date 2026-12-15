@@ -73,8 +73,13 @@ func (s *Server) BootstrapAdmin(ctx context.Context, c *Client, displayName stri
 // administrator yet to import it), auth.oidc is written and the service starts again.
 func (s *Server) EnableOIDC(ctx context.Context, d *Dex) {
 	s.t.Helper()
+	s.enableOIDC(ctx, d.Issuer, d.ClientID, d.ClientSecret)
+}
+
+func (s *Server) enableOIDC(ctx context.Context, issuer, clientID, clientSecret string) {
+	s.t.Helper()
 	s.C.MustExec(ctx, "systemctl", "stop", "supermgmt")
-	res := s.C.Exec(ctx, d.ClientSecret+"\n", "runuser", "-u", "supermgmt", "--", ServerBinary, "secrets", "import", "--offline",
+	res := s.C.Exec(ctx, clientSecret+"\n", "runuser", "-u", "supermgmt", "--", ServerBinary, "secrets", "import", "--offline",
 		"--name", OIDCSecretName, "--config", ServerConfig)
 	if res.Code != 0 {
 		s.t.Fatalf("sm secrets import --offline exited %d\n%s", res.Code, res.Output())
@@ -87,7 +92,7 @@ func (s *Server) EnableOIDC(ctx context.Context, d *Dex) {
         client_secret_ref: secret://%s
         allowed_domains:
             - example.com
-`, d.Issuer, d.ClientID, OIDCSecretName))
+`, issuer, clientID, OIDCSecretName))
 	s.C.MustExec(ctx, "systemctl", "start", "supermgmt")
 	s.WaitReady(ctx)
 }
