@@ -46,6 +46,8 @@ type remoteOptions struct {
 	proxy    *Proxy
 	noEnroll bool
 	stream   StreamOptions
+	// cloudflare configures the tunnel feature (node routes); nil leaves it off.
+	cloudflare *config.Cloudflare
 }
 
 func newRemote(t *testing.T, opts ...func(*remoteOptions)) *remote {
@@ -62,7 +64,7 @@ func newRemote(t *testing.T, opts ...func(*remoteOptions)) *remote {
 	must(t, db.Migrate(ctx))
 	pol, err := policy.Default()
 	must(t, err)
-	cfg := app.Config{DB: db, Clock: clock, IDs: ids, Policy: pol, Credentials: auth.CredentialStatus{DB: db, Clock: clock}}
+	cfg := app.Config{DB: db, Clock: clock, IDs: ids, Policy: pol, Credentials: auth.CredentialStatus{DB: db, Clock: clock}, Cloudflare: o.cloudflare}
 
 	reval, err := app.NewRevalidator(cfg)
 	must(t, err)
