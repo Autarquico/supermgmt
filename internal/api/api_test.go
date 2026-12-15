@@ -499,6 +499,9 @@ func TestEveryMutatingRouteWritesAnAuditEventOrIsExempt(t *testing.T) {
 			case undriven:
 				t.Skipf("not driven here: %s", why)
 			}
+			if (probe.refusal != "") != (probe.status >= 400) {
+				t.Fatalf("%s expects %d: a probe expects a 4xx or 5xx exactly when it is marked refused", key, probe.status)
+			}
 			method, _, _ := strings.Cut(key, " ")
 			r, db := probe.run(t, method)
 			if r.Status != probe.status {
