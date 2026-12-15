@@ -125,3 +125,23 @@ Run on a Debian 13 and an Ubuntu 24.04 node. The unit was written from the syste
 ## Result
 
 Fill in per row: the date, the SuperMgmt version, the `cloudflared` version and the outcome. A row whose expectation failed is a defect or a documentation error: open an issue and do not move the claim in [Project status](../project-status.md) from "tested against fakes" until it is closed.
+
+### 2026-11-05: `v0.1.0-rc.4`, `cloudflared` 2026.10.7 on the nodes, 2026.10.3 on the laptop
+
+Copied from [the results of that run](results-2026-11-05-rc4.md#cloudflare-tunnel), where the environment is described. Rows not listed were not run. The defects found are fixed; none of these rows has been re-run with the fixes.
+
+| Row | Result | Notes |
+|---|---|---|
+| 1.1 | not reported | permission labels not written down |
+| 2.1 | pass | key fingerprint matches the pin; the key has no expiry |
+| 2.2–2.4 | pass | both nodes; keyring identical to the published key |
+| 3.1, 3.4–3.6 | pass | Debian (root) and Ubuntu (sudo admin); with SSH dropped: probe, logs and restart go through the tunnel |
+| 3.2, 3.3 | pass | objects and names as documented; the application allows exactly the One-time PIN provider |
+| 3.7 | pass | same tunnel, no restart, no duplicates |
+| 3.8 | inconclusive | application and DNS record appeared within the same 3 s sample |
+| 4.2, 11.2 | pass | `302` to `/cdn-cgi/access/login/<host>`; the daemon rule matches that path |
+| 5.1 | pass | session arrives from `::1`; see D24 for the exit message |
+| 5.2 | pass | a non-owner address receives no One-time PIN |
+| 6.1, 10.1–10.3 | pass | exposure 3.0; no token in the journal; only the expected ICMP proxy warning |
+| 7.1, 7.2 | pass | node direct, files and package gone, DNS/application/tunnel deleted, policies and service token kept |
+| Re-enable after disable | fail, then pass | fails 3/3 one minute after a disable (D9) |
