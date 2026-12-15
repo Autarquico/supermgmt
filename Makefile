@@ -116,7 +116,8 @@ e2e-appliance: ## e2e: appliance on a simulated Proxmox host (pvesim), release-b
 e2e-upgrade: ## e2e: upgrade from the M2 release (commit e6d5577; needs the full history), failure boundaries, uninstall
 	go test -tags e2e -p 1 -count=1 -timeout $(E2E_TIMEOUT) -run 'TestM3_(Upgrade|Uninstall)' ./test/e2e/
 
-e2e-mcp: ## e2e: MCP over stdio (`sm mcp`) and streamable HTTP (fake authorization server), client registration flow, approval boundary, secret-leak scans
+e2e-mcp: E2E_TIMEOUT = 60m
+e2e-mcp: ## e2e: MCP over stdio (`sm mcp`) and streamable HTTP (fake authorization server and Keycloak), client registration flow, approval boundary, secret-leak scans
 	go test -tags 'e2e fixtures' -p 1 -count=1 -timeout $(E2E_TIMEOUT) -run 'TestE2E_MCP' ./test/e2e/
 
 snapshot: ## Build a snapshot release into dist/ signed with a throwaway key (needs goreleaser v2 and syft)

@@ -324,7 +324,7 @@ Every MCP client can read service logs by default, through `infra_get_service_lo
 - **Re-register a remote client:** the same triple maps to the same identity row, with no roles, and its old tokens stay dead (see `iat` above).
 - **Restore:** restoring a backup revokes every MCP token and OAuth token row (`TestRestoreRevokesMCPCredentials` in `internal/backup/neutralize_m5_test.go`); clients must be re-issued.
 - **Retention:** OAuth token rows are swept after expiry, except while a non-terminal job still refers to them (`TestSweepAuthKeepsOAuthAccessTokensStillNeeded`).
-- **CI:** `make e2e-mcp` (job `e2e-mcp` in `.github/workflows/ci.yml`) runs `TestE2E_MCPStdioReadsGraph`, `TestE2E_MCPProductionRestartRequiresApproval`, `TestE2E_MCPCannotApprove`, `TestE2E_MCPClientsAddFlow` and `TestE2E_MCPRemoteStreamable`.
+- **CI:** `make e2e-mcp` (job `e2e-mcp` in `.github/workflows/ci.yml`) runs `TestE2E_MCPStdioReadsGraph`, `TestE2E_MCPProductionRestartRequiresApproval`, `TestE2E_MCPCannotApprove`, `TestE2E_MCPClientsAddFlow`, `TestE2E_MCPRemoteStreamable` and `TestE2E_MCPRemoteKeycloak` (Keycloak as the authorization server, JWKS and introspection; not yet run in CI at the time of writing).
 
 ## Limitations, in one list
 
