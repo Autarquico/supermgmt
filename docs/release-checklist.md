@@ -34,7 +34,7 @@ The tests cited here are checked by `make docs-check` (job `docs-check`): a cite
 | 10 | Offline nodes do not block TUI | automated | `TestM1_OfflineNodeDoesNotFreezeTUI` (job `integration-fixtures`). |
 | 11 | Docker/systemd discovery works | automated | `TestFixturesDocker_DiscoveryLogsAndActions`, `TestFixturesSystemd_DiscoveryLogsAndTrust` (job `integration-fixtures`, both distributions). The Docker test failed once with a transient start error in M4 and was never investigated: listed under unresolved items. |
 | 12 | lazydocker handoff restores TUI | automated + human | `TestHandoffRestoresTerminalAfterNormalExit`, `TestCtrlCInTheChildDoesNotKillTheTUI` (PTY suite, job `test`). Real terminal emulators: row H18. |
-| 16 | Audit timeline covers all mutations | partial | Audit is tested per feature (for example `TestEmitRedactsDataOnACopy`, `TestRevokingATokenIsAuditedOnceAndGuardedForOthersTokens`, `TestInstanceAudit_ImportsPendingOnce`). No test enumerates every mutating route and asserts an event. Interim: row H21; the missing test is a followup. |
+| 16 | Audit timeline covers all mutations | partial | Audit is tested per feature (for example `TestEmitRedactsDataOnACopy`, `TestRevokingATokenIsAuditedOnceAndGuardedForOthersTokens`, `TestInstanceAudit_ImportsPendingOnce`). `TestEveryMutatingRouteWritesAnAuditEventOrIsExempt` (`internal/api/api_test.go`) enumerates every mutating route of `api/openapi.yaml` and asserts an event for each it can drive; the rest are listed in `auditUndriven` there (their service is wired only by the daemon, or by no api fixture) and show as skipped subtests, so for those routes row H21 still applies. |
 | 17 | Policy/approval hash invalidates on plan change | automated | `TestDecisionOnADifferentPlanHashIsStale`, `TestSpecRevisionChangeInvalidatesApproval` (jobs `test`, `integration-fixtures`). |
 | 18 | Sync/observations never invalidate approvals | automated | `TestClaimSucceedsWhenOnlyObservationsChanged`, `TestObservationWritersNeverBumpSpecRevision`. |
 | 20 | Interrupted jobs reconcile, never blind re-run | partial | `TestReconcilerNeverRedispatchesWithoutEvidence`, `TestReconcilerContinuesWhenEvidenceProvesCompletion`. The end-to-end restart test `TestM1_DaemonKilledMidRestartReconciles` has an unexplained second failure mode: unresolved flake F1. |
@@ -51,7 +51,7 @@ The tests cited here are checked by `make docs-check` (job `docs-check`): a cite
 | 32 | Secret values never appear in plans, API views or control-plane disk | automated | `TestNoKeyMaterialLeaksAnywhere`, `TestM1Secrets_NoPlaintextKeyAfterSetupActionsAndLogs`. The leak scans cover the control plane, not the node or CLI output. |
 | 33 | MCP client registration may need approval; token issuance happens once, afterwards | automated | `TestMCPClientsRegister_WaitsForApprovalAndCreatesNothingBefore`, `TestMCPClientsIssueToken_OnlyTheRequesterOnceAndOnlyPending`. |
 | 37 | Fresh-host restore works with an offline key import | automated | `TestM2_BackupRestoreFreshHost` (job `e2e-server`), `TestOfflineExportThenImportRoundTripsAKeyIntoAFreshHost`. |
-| 38 | ADR-0007..0012 accepted in their milestones | automated | Read in the M6 release task, no test: ADR-0007 to ADR-0010 and ADR-0012 carry `Status: Accepted` in `docs/adr/`; ADR-0011 was accepted in its milestone and later superseded by ADR-0043. Row H19 covers the ADR index. |
+| 38 | ADR-0007..0012 accepted in their milestones | automated | Read in the M6 release task, ADR-0007 to ADR-0010 and ADR-0012 carry `Status: Accepted` in `docs/adr/`; ADR-0011 was accepted in its milestone and later superseded by ADR-0043. `TestEveryADRStatusAgreesWithItsRowInTheIndex` (`test/docs`) checks each status line against `docs/adr/README.md`; whether the acceptance happened in the milestone is still read by a person (row H19). |
 | 39 | MCP has no generic privileged shell | automated | `TestReadTools_NoShellExecSecretOrDeleteTools`, `TestConfig_MCPInteractiveExecIsRefused`, `TestMCPRouteMatrix`. |
 | 40 | MCP write tools disabled by default | automated | `TestMCPWritesOff_EveryNonQueryActionIsDenied`, `TestMCPWritesOff_HumansAreUnaffected`. |
 | 41 | Remote auth works | automated + human | `TestM2_RemoteControlOverHTTPS` (job `e2e-server`, Dex). A real identity provider and reverse proxy: row H17. |
@@ -126,5 +126,5 @@ These are open on purpose. None is hidden by a retry or an exemption, and none i
 
 ## Followups
 
-- A test that enumerates mutating routes and asserts an audit event (Appendix E row 16).
+- Drive the mutating routes listed in `auditUndriven` (`internal/api/api_test.go`) from a fixture that wires their service, so row H21 can go (Appendix E row 16).
 - Fuzz targets for the 12 `gap` rows.

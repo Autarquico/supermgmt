@@ -27,7 +27,7 @@ The website, **https://autarquico.github.io/supermgmt/**, is built from the late
 - **Manages Linux machines without an agent.** It connects with the machine's own `sshd`, pins the host key the first time, and after a one-off setup works through a dedicated unprivileged account with a narrow sudoers file.
 - **Shows what runs there.** systemd units, Docker containers and their logs, gathered by read-only probes.
 - **Changes things only through plans.** Every change becomes a plan with a hash. Policy decides whether it may run; in a production environment it waits until someone approves that exact plan.
-- **Records changes** in an append-only audit trail, with secrets redacted. Audit is tested per feature; that every mutating route writes an event is not yet checked (release checklist H21).
+- **Records changes** in an append-only audit trail, with secrets redacted. Audit is tested per feature; a test enumerates the mutating routes of `api/openapi.yaml` and asserts an event for each it can drive, but the routes whose service no api fixture wires (keys, backups, OIDC login, MCP clients, node routes, join) are not yet checked there (release checklist H21).
 - **Treats AI agents as clients, not operators.** An MCP client can never approve anything, and write tools are off unless you turn them on.
 - **Leaves deploying to your CI/CD**: your pipelines deploy your apps as they are; SuperMgmt operates what they put on the machine.
 - **Optionally runs as a server** over HTTPS with tokens and OIDC login, or, not yet verified as a release, as an unprivileged container on Proxmox VE.
