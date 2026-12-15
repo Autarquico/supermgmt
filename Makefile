@@ -102,9 +102,9 @@ api-check: ## Check api/openapi.yaml against the route table and wire DTOs, then
 
 e2e: e2e-server e2e-install ## Run the M2 acceptance and security e2e (needs Docker; Debian systemd containers)
 
-e2e-server: ## e2e: remote control (direct and proxy TLS, Dex), local mode, backup/restore, join, secret-leak scans
+e2e-server: ## e2e: remote control (direct and proxy TLS, nginx, Caddy, Dex, Keycloak), SIGHUP reload, first sign-in, local mode, backup/restore, join, secret-leak scans
 	go test -tags 'e2e fixtures' -p 1 -count=1 -timeout $(E2E_TIMEOUT) \
-		-run 'TestM2_(RemoteControlOverHTTPS|LocalModeWithoutIdP|BackupRestoreFreshHost|JoinEnrollsFixtureNode)$$' ./test/e2e/
+		-run 'TestM2_(RemoteControlOverHTTPS|RemoteControlKeycloak|RealReverseProxy|ReloadsCertificateOnSIGHUP|FirstSignInWithoutOIDC|LocalModeWithoutIdP|BackupRestoreFreshHost|JoinEnrollsFixtureNode)$$' ./test/e2e/
 
 e2e-install: ## e2e: curl|bash install on a clean Debian host, tamper matrix (exit 5); E2E_DIST=dist serves a `make snapshot` release
 	SM_E2E_DIST="$(if $(E2E_DIST),$(abspath $(E2E_DIST)))" go test -tags e2e -p 1 -count=1 -timeout $(E2E_TIMEOUT) \

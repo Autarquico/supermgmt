@@ -11,11 +11,13 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -153,6 +155,8 @@ type RunOptions struct {
 	Publish    []string // container ports published on 127.0.0.1 with a random host port
 	Privileged bool     // systemd as PID 1
 	Cmd        []string
+	// Env are environment variables of the container's main process.
+	Env map[string]string
 	// Files are copied into the container before it starts: container path -> host path.
 	Files map[string]string
 }
@@ -176,6 +180,9 @@ func Start(t testing.TB, o RunOptions) *Container {
 	}
 	for _, p := range o.Publish {
 		args = append(args, "--publish", "127.0.0.1::"+p)
+	}
+	for _, k := range slices.Sorted(maps.Keys(o.Env)) {
+		args = append(args, "--env", k+"="+o.Env[k])
 	}
 	args = append(args, o.Image)
 	args = append(args, o.Cmd...)

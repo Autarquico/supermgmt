@@ -4,6 +4,8 @@ What the automated M2 gates cannot show: they ran with a throwaway signing key, 
 
 Conventions: `$SM` is the built or installed `sm`; a server named `mgmt.example.com` is used in examples.
 
+Some server-mode rows now also run in CI, in the `e2e-server` job, against containers (Debian systemd host, Keycloak, nginx, Caddy). That is evidence for the code, not a substitute for the real machine: the rows stay on this list until you have run them on yours. Each section below names the test that covers part of it.
+
 ## 0. Release environment and key (owner only, one time)
 
 Nothing can be installed from a real release until this is done. Everything in [installation.md](../installation.md#release-key-and-custody) assumes it.
@@ -29,7 +31,7 @@ On a **clean Debian or Ubuntu VM** with systemd, as root (this also covers the V
 2. `curl | bash`: the same on another VM: `curl -fsSL https://raw.githubusercontent.com/autarquico/supermgmt/main/install.sh | bash -s -- server --public-url ...`. Expected: the same result (this path trusts `main`, which the check cannot show).
 3. Tamper: download a release archive, flip a byte, serve it from a local mirror (`SUPERMGMT_RELEASE_BASE_URL`). Expected: exit 5, nothing installed.
 4. OpenSSH: on a host with `ssh-keygen` older than 8.2 (for example Debian 10), run `install.sh`. Expected: exit 4 with the "OpenSSH 8.2 or newer" message, before any download.
-5. `--tls direct` with a real certificate for the host. Expected: starts; `kill -HUP $(pidof sm)` after replacing the certificate picks up the new one without restart.
+5. `--tls direct` with a real certificate for the host. Expected: starts; `kill -HUP $(pidof sm)` after replacing the certificate picks up the new one without restart. (`TestM2_ReloadsCertificateOnSIGHUP` covers the reload with a throwaway CA in a container; not the real certificate.)
 6. Reboot the VM. Expected: the service comes back; `sm doctor` (as root) is healthy.
 7. Run the default mode: `bash install.sh` with no mode, on a headless VM. Expected since M3: `auto` finds no desktop and no Proxmox host, asks on a terminal whether to install the server (yes runs `server`), and without a terminal exits 2 asking for `SUPERMGMT_MODE`.
 
@@ -42,7 +44,7 @@ sm profile add prod --url https://mgmt.example.com --use
 sm login --bootstrap          # paste the code printed by the installer
 ```
 
-Expected by the design: you become admin and a session is stored. Suspected: the server answers `display_name is required`, because `sm login --bootstrap` sends only the code while the server needs a name when OIDC is off (`internal/cli/login.go` `bootstrapLogin`, `internal/app/auth.go` `createAdmin`). Record what happens. If it fails, issue a new code (`sudo sm admin bootstrap-code`) and call `POST /api/v1/auth/bootstrap` with `{"code":"...","display_name":"admin"}` to continue, and report the defect.
+Expected by the design: you become admin and a session is stored. Suspected: the server answers `display_name is required`, because `sm login --bootstrap` sends only the code while the server needs a name when OIDC is off (`internal/cli/login.go` `bootstrapLogin`, `internal/app/auth.go` `createAdmin`). Record what happens. (`TestM2_FirstSignInWithoutOIDC` runs this against a container server: in this tree the CLI asks for the name, or says to pass `--display-name`, before it spends the code, so the suspected failure is not expected; the check on a real server stays.) If it fails, issue a new code (`sudo sm admin bootstrap-code`) and call `POST /api/v1/auth/bootstrap` with `{"code":"...","display_name":"admin"}` to continue, and report the defect.
 
 ## 3. macOS Keychain
 
@@ -65,6 +67,8 @@ On a desktop Linux with GNOME Keyring or KeePassXC and `secret-tool` installed (
 
 ## 5. Real OIDC provider
 
+Keycloak 26.4.7 runs as a second provider next to Dex in `TestM2_RemoteControlKeycloak`: browser flow and bootstrap code, device flow (the verification URL carries no client secret), a person without a role, `allowed_domains` and unverified-email refusals, the provider stopped while sessions keep working (rows 1, 3, 5, 6 and 7). Keycloak serves its endpoints from the issuer origin, so row 4 is not exercised, and rows 2 and 8 are not either.
+
 Pick the IdP you will actually use (Google, Okta, Entra ID, Keycloak, a production Dex). Record product and version. Dex is the only provider exercised so far.
 
 1. Register a confidential client. Redirect URI `http://127.0.0.1:<port>/callback`. Decide whether the IdP accepts variable loopback ports; if not, register one fixed port and use `sm login --callback-port <port>`.
@@ -79,6 +83,8 @@ Pick the IdP you will actually use (Google, Okta, Entra ID, Keycloak, a producti
 ## 6. Behind a real reverse proxy
 
 nginx, Caddy or Traefik in front of `--tls proxy` (record which and its version). `server.trusted_proxies` set to the proxy's address.
+
+`TestM2_RemoteControlOverHTTPS` runs the remote-control suite through nginx 1.28 and Caddy 2.10 (containers sharing the server's network namespace), and `TestM2_RealReverseProxy` covers rows 1, 2 (nginx drops the header; Caddy is asked over plain HTTP), 3 and 7 (a spoofed `X-Forwarded-For` does not escape the rate limit) and 5 (an event reaches `sm events --follow` within 5 seconds). Rows 4 and 6 are not covered.
 
 1. The proxy sets `X-Forwarded-Proto: https` and `X-Forwarded-For`. `sm login` and a normal command work over `https://mgmt.example.com`.
 2. Remove the proxy's `X-Forwarded-Proto`. Expected: every request is `400` ("must be https").

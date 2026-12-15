@@ -20,12 +20,13 @@ import (
 // Criterion S1 (docs/specs/m2-server-auth-release.md, "control remoto autenticado"; PLAN §9 row 1):
 // Given a server in server mode with OIDC, when the laptop's sm logs in and operates, then it works
 // over authenticated HTTPS. The IdP is Dex on a private docker network address, the server runs
-// under systemd in a clean Debian container, once with TLS terminated by `sm server` (direct) and
-// once behind a TLS-terminating proxy container (proxy). The first administrator is the Dex user
+// under systemd in a clean Debian container, with TLS terminated by `sm server` (direct), behind the
+// harness's TLS-terminating proxy container (proxy) and behind real nginx and Caddy
+// (proxy-nginx, proxy-caddy; docs/manual-checks/m2-handoff.md §6). The first administrator is the Dex user
 // who signs in and presents the bootstrap code (spec 11.5).
 func TestM2_RemoteControlOverHTTPS(t *testing.T) {
 	w := newIdP(t)
-	for _, mode := range []harness.TLSMode{harness.Direct, harness.Proxy} {
+	for _, mode := range []harness.TLSMode{harness.Direct, harness.Proxy, harness.ProxyNginx, harness.ProxyCaddy} {
 		t.Run(string(mode), func(t *testing.T) { remoteControl(t, w, mode) })
 	}
 }
