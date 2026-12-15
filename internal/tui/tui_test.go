@@ -1025,3 +1025,34 @@ func completesWithin(t *testing.T, limit time.Duration, what string, fn func()) 
 		t.Fatalf("%s did not finish within %s", what, limit)
 	}
 }
+
+func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
+	m := New(newFake(), Options{})
+	clock := &stepClock{at: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)}
+	m.wallClock = clock
+	interrupted := func() bool { return dropInterruptWhileHandingOff(m, tea.InterruptMsg{}) != nil }
+
+	if !interrupted() {
+		t.Fatal("an interrupt with no handoff was dropped")
+	}
+	m.handingOff = true
+	if interrupted() {
+		t.Error("an interrupt during a handoff reached the TUI")
+	}
+	m.onHandoffEnded(handoffEndedMsg{})
+	clock.at = clock.at.Add(interruptGrace - time.Millisecond)
+	if interrupted() {
+		t.Error("an interrupt right after the handoff ended reached the TUI")
+	}
+	clock.at = clock.at.Add(time.Millisecond)
+	if !interrupted() {
+		t.Error("an interrupt after the grace period was dropped")
+	}
+	if dropInterruptWhileHandingOff(m, tea.KeyPressMsg{}) == nil {
+		t.Error("a key was dropped")
+	}
+}
+
+type stepClock struct{ at time.Time }
+
+func (c *stepClock) Now() time.Time { return c.at }
