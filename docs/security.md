@@ -67,6 +67,8 @@ The `events` table is protected by database triggers that reject `UPDATE` and `D
 
 Denied actions and unavailable capabilities are audited as well as accepted ones: `internal/app` writes a `policy.<decision>` event with result `denied` for every DENY and CAPABILITY_UNAVAILABLE outcome on plan creation, submission and approval decisions. A DENY or CAPABILITY_UNAVAILABLE when a job is revalidated before it starts is recorded as that job's `job.failed` event, with the error code and reason in its data; a lapsed approval returns the job to `awaiting_approval` instead.
 
+Key operations (`/secrets` import, master-key rotate, retire and export, `/ssh-key/rotate`), whether applied directly or as an approved job, change the key store first and write their event in a second transaction, because the key store opens its own (`internal/app/keys.go`, `audited`). If that second write fails the change stands without its event, and the caller gets `INTERNAL` with the message "<event> completed but its audit event could not be recorded", so the gap is reported rather than silent. In an approved job that second write is also fenced by the job's lease.
+
 ### Redaction
 
 `internal/audit` defines a `Secret` type that renders as `[REDACTED]` through every formatting, JSON, text and logging path. It also redacts values by sensitive key name (password, token, authorization, cookie, session, private key and similar, matched case-insensitively) and bearer-token patterns. Over-redaction is the intended failure mode, and values under sensitive keys are always masked.
