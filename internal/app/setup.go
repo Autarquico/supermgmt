@@ -3,9 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/autarquico/supermgmt/internal/api/wire"
@@ -109,10 +107,6 @@ func (h setupHandler) Run(ctx context.Context, lease jobs.Lease) error {
 	if err != nil {
 		return err
 	}
-	deployRoot, err := deployRootOf(params)
-	if err != nil {
-		return err
-	}
 	id, err := h.identity(ctx)
 	if err != nil {
 		return err
@@ -122,9 +116,9 @@ func (h setupHandler) Run(ctx context.Context, lease jobs.Lease) error {
 			"this node is reached through a Cloudflare Tunnel: re-run setup with --tunnel (the CLI and TUI keep it), or remove the tunnel first with `sm nodes tunnel disable`")
 	}
 	if req.Tunnel {
-		err = h.runTunnel(ctx, lease, job, node, req, deployRoot, id)
+		err = h.runTunnel(ctx, lease, job, node, req, id)
 	} else {
-		err = h.runDirect(ctx, lease, job, node, req, deployRoot, id)
+		err = h.runDirect(ctx, lease, job, node, req, id)
 	}
 	if err != nil {
 		return err
@@ -133,8 +127,8 @@ func (h setupHandler) Run(ctx context.Context, lease jobs.Lease) error {
 	return nil
 }
 
-func (h setupHandler) runDirect(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, deployRoot string, id secrets.Identity) error {
-	outcome, err := h.provision(ctx, lease, job, node, req, deployRoot, id, nil, nil)
+func (h setupHandler) runDirect(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, id secrets.Identity) error {
+	outcome, err := h.provision(ctx, lease, job, node, req, id, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -145,14 +139,14 @@ func (h setupHandler) runDirect(ctx context.Context, lease jobs.Lease, job jobs.
 	if err != nil {
 		return err
 	}
-	return h.record(ctx, lease, job, node, req, deployRoot, id, outcome, px)
+	return h.record(ctx, lease, job, node, req, id, outcome, px)
 }
 
 // runTunnel is node.setup with tunnel=true (ADR-0037): the Cloudflare objects
 // in order, the node install, a verification through the candidate transport
 // and only then the switch. Any failure leaves the transport as it was and
 // the operation record resumable.
-func (h setupHandler) runTunnel(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, deployRoot string, id secrets.Identity) error {
+func (h setupHandler) runTunnel(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, id secrets.Identity) error {
 	if err := requireTunnelAllowed(h.tunnel != nil, node); err != nil {
 		return err
 	}
@@ -179,7 +173,7 @@ func (h setupHandler) runTunnel(ctx context.Context, lease jobs.Lease, job jobs.
 			return run.step("publication of the tunnel hostname", err)
 		}
 	}
-	outcome, err := h.provision(ctx, lease, job, node, req, deployRoot, id, &systemd.TunnelParams{Token: token}, run)
+	outcome, err := h.provision(ctx, lease, job, node, req, id, &systemd.TunnelParams{Token: token}, run)
 	if err != nil {
 		return run.step("node install", err)
 	}
@@ -196,7 +190,7 @@ func (h setupHandler) runTunnel(ctx context.Context, lease jobs.Lease, job jobs.
 	if err != nil {
 		return run.step("proof of the Proxmox API", err)
 	}
-	return h.commitTunnel(ctx, run, req, deployRoot, id, outcome, px)
+	return h.commitTunnel(ctx, run, req, id, outcome, px)
 }
 
 func setupParamsOf(job jobs.Job) (map[string]any, error) {
@@ -207,30 +201,10 @@ func setupParamsOf(job jobs.Job) (map[string]any, error) {
 	return params, nil
 }
 
-// deployRootParam is the node.setup plan parameter that names deploy_root (ADR-0030).
-const deployRootParam = "deploy_root"
-
-// deployRootOf reads deploy_root from the plan parameters: the default when
-// absent, an INVALID_ARGUMENT unless absolute and clean.
-func deployRootOf(params map[string]any) (string, error) {
-	raw, present := params[deployRootParam]
-	if !present {
-		return templates.DefaultDeployRoot, nil
-	}
-	root, ok := raw.(string)
-	if !ok {
-		return "", smerr.New(smerr.CodeInvalidArgument, "", deployRootParam+" must be a string")
-	}
-	if err := templates.ValidateDeployRoot(root); err != nil {
-		return "", smerr.New(smerr.CodeInvalidArgument, "", err.Error())
-	}
-	return root, nil
-}
-
 // provision runs the ensure steps as admin_user, bracketed by the audit events
 // of the privileged session. run is the tunnel setup it belongs to, nil for a
 // plain one; it is what lets the session fall back to the direct route.
-func (h setupHandler) provision(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, deployRoot string, id secrets.Identity, tunnel *systemd.TunnelParams, run *tunnelRun) (systemd.SetupOutcome, error) {
+func (h setupHandler) provision(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, id secrets.Identity, tunnel *systemd.TunnelParams, run *tunnelRun) (systemd.SetupOutcome, error) {
 	if isLocal(node) {
 		return systemd.SetupOutcome{}, smerr.New(smerr.CodeCapabilityUnavailable, "", "the local provider cannot be set up")
 	}
@@ -254,9 +228,6 @@ func (h setupHandler) provision(ctx context.Context, lease jobs.Lease, job jobs.
 		User: node.Endpoint.User, InstanceID: instance.ID.String(), AuthorizedKey: id.AuthorizedKey,
 		Grants: req.Grants, LogsMode: req.LogsMode, DockerAccess: req.DockerAccess, AdminIsRoot: asRoot, Tunnel: tunnel, Proxmox: proxmox,
 	})
-	if err == nil {
-		err = ensureDeployRoot(ctx, admin, node.Endpoint.User, deployRoot, asRoot)
-	}
 	h.sessionEvent(context.WithoutCancel(ctx), lease, job, node, "end", asRoot, err)
 	return outcome, err
 }
@@ -321,28 +292,6 @@ func appendUnique(list []string, item string) []string {
 		return list
 	}
 	return append(list, item)
-}
-
-// ensureDeployRoot creates deploy_root owned by the dedicated user, 0750, so it
-// can create project directories below it; it converges when the directory
-// already exists (ADR-0030).
-func ensureDeployRoot(ctx context.Context, ex transport.Executor, user, deployRoot string, asRoot bool) error {
-	name := "setup.deploy_root"
-	if !asRoot {
-		name += templates.SudoVariantSuffix
-	}
-	c, err := templates.RenderSetup(name, map[string]string{"user": user, "path": deployRoot}, nil)
-	if err != nil {
-		return err
-	}
-	res, err := ex.Run(ctx, c)
-	if err != nil {
-		return fmt.Errorf("create deploy_root: %w", err)
-	}
-	if res.ExitStatus != 0 {
-		return smerr.New(smerr.CodeCapabilityUnavailable, "", "cannot create deploy_root "+deployRoot+" (exit "+strconv.Itoa(res.ExitStatus)+")")
-	}
-	return nil
 }
 
 // sessionEvent audits the start or end of the privileged bootstrap session.
@@ -435,10 +384,10 @@ func pinnedIdentityRef(id secrets.Identity) string {
 
 func identityRef(id secrets.Identity) string { return "secret://" + id.Ref.Name }
 
-func (h setupHandler) setupMeta(req setupRequest, deployRoot string, id secrets.Identity, outcome systemd.SetupOutcome, px *runtimes.ProxmoxMeta) runtimes.SetupMeta {
+func (h setupHandler) setupMeta(req setupRequest, id secrets.Identity, outcome systemd.SetupOutcome, px *runtimes.ProxmoxMeta) runtimes.SetupMeta {
 	return runtimes.SetupMeta{
 		SetupVersion: runtimes.SetupVersion, SystemctlPath: outcome.SystemctlPath, Units: req.Grants,
-		LogsMode: req.LogsMode, DockerAccess: req.DockerAccess, DeployRoot: deployRoot,
+		LogsMode: req.LogsMode, DockerAccess: req.DockerAccess,
 		KeyRef: identityRef(id), KeyVersion: id.Ref.Version, KeyFingerprint: id.FingerprintSHA256,
 		Proxmox: px,
 	}
@@ -446,8 +395,8 @@ func (h setupHandler) setupMeta(req setupRequest, deployRoot string, id secrets.
 
 // record writes the node.setup capability, fenced: a worker that lost its
 // lease writes nothing.
-func (h setupHandler) record(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, deployRoot string, id secrets.Identity, outcome systemd.SetupOutcome, px *runtimes.ProxmoxMeta) error {
-	capability, err := setupCapability(h.setupMeta(req, deployRoot, id, outcome, px), h.cfg.Clock.Now())
+func (h setupHandler) record(ctx context.Context, lease jobs.Lease, job jobs.Job, node domain.Node, req setupRequest, id secrets.Identity, outcome systemd.SetupOutcome, px *runtimes.ProxmoxMeta) error {
+	capability, err := setupCapability(h.setupMeta(req, id, outcome, px), h.cfg.Clock.Now())
 	if err != nil {
 		return err
 	}
@@ -458,18 +407,18 @@ func (h setupHandler) record(ctx context.Context, lease jobs.Lease, job jobs.Job
 		if err := database.SetNodeCapability(ctx, tx, node.ID, capability); err != nil {
 			return err
 		}
-		return h.emitSetupCompleted(ctx, tx, job, node, req, deployRoot, id, px)
+		return h.emitSetupCompleted(ctx, tx, job, node, req, id, px)
 	})
 }
 
-func (h setupHandler) emitSetupCompleted(ctx context.Context, tx *database.Tx, job jobs.Job, node domain.Node, req setupRequest, deployRoot string, id secrets.Identity, px *runtimes.ProxmoxMeta) error {
+func (h setupHandler) emitSetupCompleted(ctx context.Context, tx *database.Tx, job jobs.Job, node domain.Node, req setupRequest, id secrets.Identity, px *runtimes.ProxmoxMeta) error {
 	actor, err := loadActor(ctx, tx, job.ActorID, credentialOf(job))
 	if err != nil {
 		return err
 	}
 	data := map[string]any{
 		"key_fingerprint": id.FingerprintSHA256, "docker_access": req.DockerAccess,
-		"logs_mode": string(req.LogsMode), "units": len(req.Grants), "deploy_root": deployRoot,
+		"logs_mode": string(req.LogsMode), "units": len(req.Grants),
 	}
 	if req.Proxmox && px != nil {
 		data["proxmox"] = map[string]any{

@@ -1,9 +1,7 @@
 package templates
 
 import (
-	"errors"
 	"fmt"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -37,51 +35,6 @@ const (
 	CloudflaredUnitName           = "supermgmt-cloudflared.service"
 	CloudflaredUnitPath           = "/etc/systemd/system/" + CloudflaredUnitName
 )
-
-// DefaultDeployRoot is where deployments live unless the plan says otherwise
-// (ADR-0030).
-const DefaultDeployRoot = "/srv/supermgmt"
-
-const maxDeployRootLength = 200
-
-const deployRootScript = `if [ -L "$1" ]; then exit 1; ` +
-	`elif [ -e "$1" ]; then [ -d "$1" ] && [ "$(stat -c %U "$1")" = "$2" ]; ` +
-	`else install -d -m 0750 -o "$2" -g "$2" "$1"; fi`
-
-// systemTrees are never a deploy_root, nor are their descendants.
-var systemTrees = []string{
-	"/bin", "/boot", "/dev", "/etc", "/lib", "/lib32", "/lib64", "/proc", "/root",
-	"/run", "/sbin", "/sys", "/usr", "/var/lib/docker",
-}
-
-var deployRootRE = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
-
-// ValidateDeployRoot accepts an absolute, clean path outside the dedicated
-// user's home, below which root never acts (ADR-0009 d), and not the
-// filesystem root or a system directory.
-func ValidateDeployRoot(p string) error {
-	switch {
-	case p == "" || len(p) > maxDeployRootLength:
-		return fmt.Errorf("deploy_root must be 1 to %d characters", maxDeployRootLength)
-	case !deployRootRE.MatchString(p):
-		return errors.New("deploy_root may contain only letters, digits and . _ / -")
-	case !path.IsAbs(p) || path.Clean(p) != p:
-		return errors.New("deploy_root must be an absolute, clean path")
-	case p == "/":
-		return errors.New("deploy_root must not be the filesystem root")
-	case p == HomeDir || strings.HasPrefix(p, HomeDir+"/"):
-		return fmt.Errorf("deploy_root must be outside %s", HomeDir)
-	case underSystemTree(p):
-		return errors.New("deploy_root must not be a system directory")
-	}
-	return nil
-}
-
-func underSystemTree(p string) bool {
-	return slices.ContainsFunc(systemTrees, func(t string) bool {
-		return p == t || strings.HasPrefix(p, t+"/")
-	})
-}
 
 // StagingSuffix names the temporary file a setup file is written to before it
 // is validated and moved over its destination. sudo and tmpfiles ignore names
@@ -144,7 +97,6 @@ var (
 	paramOwnStaged  = Param{Name: "path", Validate: oneOf("staging file", staged(ownFiles))}
 	paramOwnFrom    = Param{Name: "from", Validate: oneOf("staging file", staged(ownFiles))}
 	paramOwnTo      = Param{Name: "to", Validate: oneOf("destination", ownFiles)}
-	paramDeployDir  = Param{Name: "path", Validate: ValidateDeployRoot}
 	paramPlatGroup  = Param{Name: "group", Validate: oneOf("group", setupGroups)}
 	paramTunnelFile = Param{Name: "path", Validate: oneOf("tunnel file", tunnelFiles)}
 	paramTunnelDir  = Param{Name: "path", Validate: oneOf("tunnel directory", tunnelDirs)}
@@ -179,14 +131,6 @@ var privilegedSteps = []privilegedStep{
 		"setup.dir",
 		"@ROOT@test ! -L {{path}} && @ROOT@install -d -m {{mode}} -o {{owner}} -g {{group}} {{path}}",
 		[]Param{paramMode, paramOwner, paramOwnGroup, paramDir},
-	},
-	{
-		// deploy_root (ADR-0030): created 0750 and owned by the dedicated user
-		// only when absent. An existing directory is never re-owned: it must
-		// already be a real directory of that user, or the step fails.
-		"setup.deploy_root",
-		"@ROOT@sh -c '" + deployRootScript + "' sh {{path}} {{user}}",
-		[]Param{paramUser, paramDeployDir},
 	},
 	{
 		"setup.own_dir",

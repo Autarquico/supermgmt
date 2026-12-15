@@ -162,7 +162,6 @@ func TestPlansCreate_NodeSetupByMCPRefusesWhatGrantsRootByValue(t *testing.T) {
 	cases := map[string]map[string]any{
 		"docker_access":  {policy.ParamDockerAccess: "true"},
 		"grants":         with(policy.ParamGrants, []any{"restart app.service"}),
-		"deploy_root":    with(policy.ParamDeployRoot, "/srv/x"),
 		"proxmox":        with(policy.ParamProxmox, "true"),
 		"logs_mode":      with(policy.ParamLogsMode, "broker"),
 		"docker_access2": {policy.ParamDockerAccess: "yes"},
@@ -237,7 +236,7 @@ func TestPlansCreate_NodeSetupByMCPRefusesARerunAndATunnelNode(t *testing.T) {
 
 func TestRequireMCPSafeSetup_APersonIsUnaffected(t *testing.T) {
 	req := PlanRequest{Action: policy.ActionNodeSetup, Parameters: map[string]any{
-		policy.ParamDockerAccess: "true", policy.ParamDeployRoot: "/srv/x", policy.ParamLogsMode: "broker",
+		policy.ParamDockerAccess: "true", policy.ParamLogsMode: "broker",
 	}}
 	if err := requireMCPSafeSetup(domain.Actor{Type: domain.ActorHuman}, req); err != nil {
 		t.Errorf("a person's setup was refused: %v", err)

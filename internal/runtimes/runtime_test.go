@@ -38,7 +38,7 @@ func TestSetupMetaWireFormat(t *testing.T) {
 	meta := SetupMeta{
 		SetupVersion: SetupVersion, SystemctlPath: "/usr/bin/systemctl",
 		Units:    []UnitGrant{{Unit: "nginx.service", Verbs: []domain.ServiceVerb{domain.VerbRestart}}},
-		LogsMode: LogsBroker, DockerAccess: true, DeployRoot: "/srv/supermgmt",
+		LogsMode: LogsBroker, DockerAccess: true,
 		KeyRef: "secret://ssh/default", KeyVersion: 1, KeyFingerprint: "SHA256:abc",
 	}
 	got, err := json.Marshal(meta)
@@ -46,9 +46,17 @@ func TestSetupMetaWireFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"setup_version":4,"systemctl_path":"/usr/bin/systemctl","units":[{"unit":"nginx.service","verbs":["restart"]}],` +
-		`"logs_mode":"broker","docker_access":true,"deploy_root":"/srv/supermgmt","key_ref":"secret://ssh/default","key_version":1,"key_fingerprint":"SHA256:abc"}`
+		`"logs_mode":"broker","docker_access":true,"key_ref":"secret://ssh/default","key_version":1,"key_fingerprint":"SHA256:abc"}`
 	if string(got) != want {
 		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+func TestSetupMetaStoredWithADeployRootStillReads(t *testing.T) {
+	var meta SetupMeta
+	v4 := `{"setup_version":4,"systemctl_path":"/usr/bin/systemctl","units":[],"logs_mode":"journal-group","docker_access":false,"deploy_root":"/srv/supermgmt","key_ref":"secret://ssh/default","key_version":1,"key_fingerprint":"f"}`
+	if err := json.Unmarshal([]byte(v4), &meta); err != nil || meta.SetupVersion != 4 || meta.KeyRef != "secret://ssh/default" {
+		t.Errorf("metadata written before deploy_root was retired = %+v, %v", meta, err)
 	}
 }
 
@@ -65,13 +73,6 @@ func TestSetupMetaTunnelWireFormatAndCompatibility(t *testing.T) {
 	v2 := `{"setup_version":2,"systemctl_path":"/usr/bin/systemctl","units":[],"logs_mode":"broker","docker_access":false,"key_ref":"secret://ssh/default","key_version":1,"key_fingerprint":"SHA256:abc"}`
 	if err := json.Unmarshal([]byte(v2), &old); err != nil || old.Tunnel != nil || old.SetupVersion != 2 {
 		t.Errorf("v2 metadata = %+v, %v", old, err)
-	}
-}
-
-func TestSetupMetaOmitsAnUnsetDeployRoot(t *testing.T) {
-	got, err := json.Marshal(SetupMeta{SetupVersion: SetupVersion})
-	if err != nil || strings.Contains(string(got), "deploy_root") {
-		t.Errorf("got %s, %v", got, err)
 	}
 }
 

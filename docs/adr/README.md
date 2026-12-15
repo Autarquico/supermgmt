@@ -11,8 +11,8 @@ Process: copy the format of an existing ADR, open it as `Proposed` in the PR tha
 | [0003](0003-aes-gcm-envelope.md) | AES-256-GCM envelope encryption | Accepted (envelope + file KEKs in M1, [ADR-0016](0016-m1-secrets-slice-and-ssh-identity.md); rotation, export and import in M2, [ADR-0021](0021-key-and-identity-management.md)) | M0 |
 | [0004](0004-openssh-release-signatures.md) | OpenSSH release signatures | Accepted (implemented in M2) | M0 |
 | [0005](0005-daemon-process-model.md) | Single-daemon process model | Accepted (implemented in M1) | M0 |
-| [0006](0006-pinned-compose-go-and-cli-equivalence.md) | Pinned compose-go and CLI equivalence | Accepted | M4 |
-| [0007](0007-execution-snapshots.md) | Execution snapshots | Accepted | M4 |
+| [0006](0006-pinned-compose-go-and-cli-equivalence.md) | Pinned compose-go and CLI equivalence | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | M4 |
+| [0007](0007-execution-snapshots.md) | Execution snapshots | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | M4 |
 | [0008](0008-secret-versions.md) | Secret versions | Accepted | M4 |
 | [0009](0009-node-provisioning.md) | Node provisioning (`node.setup`) and the dedicated `supermgmt` user | Accepted | M1 |
 | [0010](0010-secret-env-file-encoding.md) | Secret env-file encoding and the node-side resolved check | Accepted | M4 |
@@ -35,17 +35,17 @@ Process: copy the format of an existing ADR, open it as `Proposed` in the PR tha
 | [0027](0027-upgrade-and-uninstall.md) | Upgrade and uninstall | Accepted (amended in M6: hold before stop, archive retake, doctor JSON; ADR-0035) | M3 |
 | [0028](0028-github-connector.md) | GitHub connector | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | M4 |
 | [0029](0029-deployment-engine.md) | Deployment engine | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | M4 |
-| [0030](0030-node-setup-v2.md) | `node.setup` v2: `deploy_root` and `docker.compose.deploy` (extends 0009) | Accepted | M4 |
+| [0030](0030-node-setup-v2.md) | `node.setup` v2: `deploy_root` and `docker.compose.deploy` (extends 0009) | Partly superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | M4 |
 | [0031](0031-mcp-server-sdk-transports-tools.md) | MCP server: SDK, transports and tool contract | Accepted | M5 |
 | [0032](0032-mcp-clients-tokens-identity.md) | MCP clients, tokens and the MCP identity | Accepted | M5 |
 | [0033](0033-remote-mcp-oauth-protected-resource.md) | Remote MCP as an OAuth 2.0 protected resource | Accepted | M5 |
-| [0034](0034-release-hardening-gates.md) | Release hardening gates | Proposed | M6 |
-| [0035](0035-upgrade-paths-migration-fixtures-crash-points.md) | Upgrade paths, migration fixtures and crash points | Proposed | M6 |
-| [0036](0036-distribution-notices-platform-claims.md) | Distribution, notices and platform claims | Proposed | M6 |
-| [0037](0037-cloudflare-tunnel-transport.md) | Reaching SSH nodes through Cloudflare Tunnel | Proposed | cloudflare-tunnel-transport |
-| [0038](0038-proxmox-via-node.md) | Reaching the Proxmox API through the host's SSH connection | Proposed | proxmox-via-node |
-| [0039](0039-node-enroll-tunnel.md) | Adding a node that is reachable only through Cloudflare Tunnel | Proposed | node-enroll-tunnel |
-| [0040](0040-app-expose-tunnel.md) | Exposing apps through the node's Cloudflare Tunnel | Proposed; amended by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-expose-tunnel |
+| [0034](0034-release-hardening-gates.md) | Release hardening gates | Accepted | M6 |
+| [0035](0035-upgrade-paths-migration-fixtures-crash-points.md) | Upgrade paths, migration fixtures and crash points | Accepted | M6 |
+| [0036](0036-distribution-notices-platform-claims.md) | Distribution, notices and platform claims | Accepted | M6 |
+| [0037](0037-cloudflare-tunnel-transport.md) | Reaching SSH nodes through Cloudflare Tunnel | Accepted | cloudflare-tunnel-transport |
+| [0038](0038-proxmox-via-node.md) | Reaching the Proxmox API through the host's SSH connection | Accepted | proxmox-via-node |
+| [0039](0039-node-enroll-tunnel.md) | Adding a node that is reachable only through Cloudflare Tunnel | Accepted | node-enroll-tunnel |
+| [0040](0040-app-expose-tunnel.md) | Exposing apps through the node's Cloudflare Tunnel | Accepted; amended by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-expose-tunnel |
 | [0041](0041-app-move.md) | Moving an app target to another node | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-move |
 | [0042](0042-app-move-routes.md) | Moving an app target's routes with it | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-move-routes |
 | [0043](0043-operations-plane-not-a-deployer.md) | SuperMgmt is an operations plane, not a deployer | Accepted | - |

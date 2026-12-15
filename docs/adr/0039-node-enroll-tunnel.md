@@ -1,6 +1,6 @@
 # ADR-0039: Adding a node that is reachable only through Cloudflare Tunnel
 
-- Status: Proposed
+- Status: Accepted
 - Spec: spec `docs/specs/node-enroll-tunnel.md`; ADR-0009, ADR-0019, ADR-0022, ADR-0037
 
 ## Context

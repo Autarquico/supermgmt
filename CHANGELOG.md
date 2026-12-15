@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed: `deploy_root` from `node.setup` (#122)
+
+- `node.setup` no longer creates `deploy_root` (`/srv/supermgmt`): nothing has read it since deployments were retired (ADR-0043). A directory created by an earlier setup is left in place; remove it by hand if it is empty. A plan that still carries the `deploy_root` parameter, including one waiting for approval, is refused with `INVALID_ARGUMENT`: plan it again without it.
+
 Milestones M0 (repository and core), M1 (local daemon, SSH, TUI), M2 (server, auth, releases), M3 (Proxmox and the appliance installer), M4 (applications, GitHub and deployments), M5 (MCP) and M6 (hardening and the release gate). Pre-alpha: no stable release yet.
 
 ### Fixed: providers and inventory on a real Proxmox host (#71)

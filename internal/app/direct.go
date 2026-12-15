@@ -297,9 +297,6 @@ func validateParameters(action string, params map[string]any) error {
 	if action != policy.ActionNodeSetup {
 		return nil
 	}
-	if _, err := deployRootOf(params); err != nil {
-		return err
-	}
 	_, err := parseSetupRequest(params)
 	return err
 }

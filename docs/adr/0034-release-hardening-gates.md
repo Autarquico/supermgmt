@@ -1,6 +1,6 @@
 # ADR-0034: Release hardening gates
 
-- Status: Proposed
+- Status: Accepted
 - Spec: §31 M6, §32, §36, §41; ADR-0019, ADR-0035, ADR-0036
 
 ## Context

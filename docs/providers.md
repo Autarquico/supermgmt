@@ -87,8 +87,7 @@ What setup does, in order, and how it ends:
 5. Applies a tmpfiles entry; in broker mode installs the broker.
 6. Writes `/etc/sudoers.d/supermgmt` (validated with `visudo -cf` before it is moved into place).
 7. Verifies over a fresh connection as `supermgmt`, with the pinned host key: the user, writable markers, and `sudo -n -l` equal to the rendered lines exactly.
-8. Creates `deploy_root` (default `/srv/supermgmt`), owned by `supermgmt` with mode 0750. An existing directory is never re-owned.
-9. Records the capability `node.setup` with its metadata. If any step fails or the verification does not match, the job fails, the capability is not written and the node stays read-only as `admin_user`.
+8. Records the capability `node.setup` with its metadata. If any step fails or the verification does not match, the job fails, the capability is not written and the node stays read-only as `admin_user`.
 
 Every step is an "ensure" step, so an interrupted setup is requeued and re-running it is safe. Full list of what lands on the node and how to remove it: [security.md](security.md#the-dedicated-supermgmt-user-and-how-to-remove-it).
 

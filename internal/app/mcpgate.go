@@ -55,7 +55,7 @@ func PlannableByMCP() []policy.ActionSpec {
 }
 
 // requireMCPSafeSetup refuses, before any plan exists, the node.setup parameters an mcp actor may not plan:
-// values that grant root-equivalent access, write as root, issue a credential or install a root-run binary.
+// values that grant root-equivalent access, issue a credential or install a root-run binary.
 // It reads no node state, so it may run before policy. It must see the parameters that will be stored, so it
 // runs after the defaults are filled. A person planning the same is unaffected.
 func requireMCPSafeSetup(actor domain.Actor, req PlanRequest) error {
@@ -96,8 +96,6 @@ func unsafeSetupParam(params map[string]any) string {
 		return policy.ParamDockerAccess
 	case hasGrants(params[policy.ParamGrants]):
 		return policy.ParamGrants
-	case params[policy.ParamDeployRoot] != nil && params[policy.ParamDeployRoot] != "":
-		return policy.ParamDeployRoot
 	case params[policy.ParamProxmox] == "true":
 		return policy.ParamProxmox
 	case params[policy.ParamLogsMode] == string(runtimes.LogsBroker):

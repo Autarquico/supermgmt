@@ -1,6 +1,6 @@
 # ADR-0038: Reaching the Proxmox API through the host's SSH connection
 
-- Status: Proposed
+- Status: Accepted
 - Spec: §15.1, §21.1; spec `docs/specs/proxmox-via-node.md`; ADR-0009, ADR-0024, ADR-0025, ADR-0034, ADR-0037
 
 ## Context

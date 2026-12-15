@@ -91,7 +91,6 @@ const (
 	ParamDockerAccess = "docker_access"
 	ParamLogsMode     = "logs_mode"
 	ParamGrants       = "grants"
-	ParamDeployRoot   = "deploy_root"
 	ParamTunnel       = "tunnel"  // "true" reaches the node through a Cloudflare Tunnel (ADR-0037)
 	ParamProxmox      = "proxmox" // "true" also sets the node up as a Proxmox VE host: identity, token, relay (spec proxmox-via-node)
 )
@@ -245,7 +244,6 @@ func buildCatalog() []ActionSpec {
 		{Name: ParamDockerAccess, Type: ParamString, Required: true, Values: []string{"true", "false"}},
 		{Name: ParamLogsMode, Type: ParamString, Values: []string{"journal-group", "broker"}},
 		{Name: ParamGrants, Type: ParamStringList},
-		{Name: ParamDeployRoot, Type: ParamString},
 		{Name: ParamTunnel, Type: ParamString, Values: []string{"true", "false"}},
 		{Name: ParamProxmox, Type: ParamString, Values: []string{"true", "false"}},
 	}

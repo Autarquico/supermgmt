@@ -1,8 +1,8 @@
 # ADR-0043: SuperMgmt is an operations plane, not a deployer
 
 - Status: Accepted
-- Supersedes: ADR-0011, ADR-0028, ADR-0029, ADR-0041, ADR-0042
-- Amends: ADR-0040
+- Supersedes: ADR-0006, ADR-0007, ADR-0011, ADR-0028, ADR-0029, ADR-0041, ADR-0042
+- Amends: ADR-0030 (`deploy_root` removed, #122), ADR-0040
 
 ## Context
 
