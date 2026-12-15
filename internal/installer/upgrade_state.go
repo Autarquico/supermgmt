@@ -222,13 +222,16 @@ var describeSuffix = regexp.MustCompile(`-([0-9]+)-g[0-9a-f]+$`)
 
 func parseSemver(s string) (semver, bool) {
 	s = strings.TrimPrefix(strings.TrimSpace(s), "v")
-	s, _, _ = strings.Cut(s, "+")
 	s = strings.TrimSuffix(s, "-dirty")
 	var commits int
 	if m := describeSuffix.FindStringSubmatchIndex(s); m != nil {
-		commits, _ = strconv.Atoi(s[m[2]:m[3]])
-		s = s[:m[0]]
+		n, err := strconv.Atoi(s[m[2]:m[3]])
+		if err != nil {
+			return semver{}, false
+		}
+		commits, s = n, s[:m[0]]
 	}
+	s, _, _ = strings.Cut(s, "+")
 	core, pre, hasPre := strings.Cut(s, "-")
 	parts := strings.Split(core, ".")
 	if len(parts) != 3 {
