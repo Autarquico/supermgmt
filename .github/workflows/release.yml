@@ -140,11 +140,12 @@ jobs:
       - name: release notes name the signing key, as SECURITY.md does
         run: |
           fingerprints=$(packaging/release/key-fingerprints.sh install.sh)
-          grep -qF -e "$fingerprints" SECURITY.md || { echo "the key in the trust block of install.sh is not the fingerprint published in SECURITY.md" >&2; exit 1; }
+          published=$(sed -n 's/^Fingerprint: //p' SECURITY.md | sort)
+          [ -n "$fingerprints" ] && [ "$(printf '%s\n' "$fingerprints" | sort)" = "$published" ] || { echo "the keys in the trust block of install.sh are not exactly the fingerprints published in SECURITY.md" >&2; exit 1; }
           {
             echo "Release signing key fingerprint (compare with SECURITY.md at this tag and docs/installation.md):"
             echo
-            printf '%s\n' "$fingerprints" | sed 's/.*/- `&`/'
+            printf '%s\n' "$fingerprints" | while IFS= read -r fp; do printf -- "- \`%s\`\n" "$fp"; done
             echo
           } >"$RUNNER_TEMP/notes.md"
       - name: publish
