@@ -137,6 +137,16 @@ jobs:
           statement="$RUNNER_TEMP/provenance.json"
           jq -r '.dsseEnvelope.payload' "$BUNDLE" | base64 -d >"$statement"
           packaging/release/verify-provenance.sh "$statement" dist "$GITHUB_SHA" "$REPO" "$TAG"
+      - name: release notes name the signing key, as SECURITY.md does
+        run: |
+          fingerprints=$(packaging/release/key-fingerprints.sh install.sh)
+          grep -qF -e "$fingerprints" SECURITY.md || { echo "the key in the trust block of install.sh is not the fingerprint published in SECURITY.md" >&2; exit 1; }
+          {
+            echo "Release signing key fingerprint (compare with SECURITY.md at this tag and docs/installation.md):"
+            echo
+            printf '%s\n' "$fingerprints" | sed 's/.*/- `&`/'
+            echo
+          } >"$RUNNER_TEMP/notes.md"
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -144,6 +154,18 @@ jobs:
         run: |
           files=(dist/sm_*.tar.gz dist/sm_*.tar.gz.spdx.json dist/checksums.txt dist/checksums.txt.sig dist/install.sh dist/install.sh.sig)
           for f in dist/join.sh dist/join.sh.sig; do [ ! -f "$f" ] || files+=("$f"); done
-          flags=(--verify-tag --title "$TAG" --generate-notes)
+          flags=(--verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes)
           case $TAG in *-*) flags+=(--prerelease) ;; esac
           gh release create "$TAG" "${flags[@]}" "${files[@]}"
+      - name: the published archives verify against their attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          published="$RUNNER_TEMP/published"
+          mkdir "$published"
+          gh release download "$TAG" --repo "$REPO" --dir "$published" --pattern 'sm_*.tar.gz' --pattern checksums.txt
+          for f in "$published"/*; do
+            gh attestation verify "$f" --repo "$REPO" --signer-workflow "$REPO/.github/workflows/release.yml" --source-digest "$GITHUB_SHA"
+          done

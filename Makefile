@@ -184,7 +184,7 @@ e2e-lifecycle-macos: ## e2e on a DISPOSABLE macOS runner: real launchd lifecycle
 e2e-crash: ## e2e: kill the installer at all 20 upgrade crash points and rerun (needs Docker; about 11 minutes)
 	go test -tags e2e -p 1 -count=1 -timeout 90m -run 'TestM6_CrashUpgrade' ./test/e2e/
 
-e2e-chain: ## e2e: upgrade the M2 fixture world to the latest release in one jump (needs Docker and the full history)
+e2e-chain: ## e2e: upgrade the M2 fixture world in one jump, a pre-M6 downgrade audited once; with SM_E2E_PUBLISHED_TAG (and gh) also a published release (needs Docker and the full history)
 	go test -tags 'e2e fixtures' -p 1 -count=1 -timeout $(E2E_TIMEOUT) -run '^TestM6_UpgradeChain' ./test/e2e/
 
 brew-formula: ## Render the Homebrew formula on stdout: make -s brew-formula CHECKSUMS=dist/checksums.txt [TRUST=dist/allowed_signers]
