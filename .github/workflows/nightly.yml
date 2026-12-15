@@ -30,9 +30,14 @@ jobs:
         with:
           go-version-file: go.mod
       - name: fuzz this shard, 5 minutes per target (FuzzReadArchive weighs double, see scripts/fuzz.sh)
+        # Below the job's 60: a hung target ends this step with its log kept,
+        # which a lost runner cannot do (#123). Every shard takes 36-37 minutes.
+        timeout-minutes: 50
         env:
           SHARD: ${{ matrix.shard }}
-        run: make fuzz FUZZTIME=5m FUZZ_SHARD="$SHARD" FUZZ_SHARDS=12
+        run: |
+          set -o pipefail
+          make fuzz FUZZTIME=5m FUZZ_SHARD="$SHARD" FUZZ_SHARDS=12 2>&1 | tee "$RUNNER_TEMP/fuzz.log"
       - name: crashers
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -40,6 +45,13 @@ jobs:
           name: fuzz-crashers-shard-${{ matrix.shard }}
           path: |
             **/testdata/fuzz/**
+          if-no-files-found: ignore
+      - name: fuzz log
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-log-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/fuzz.log
           if-no-files-found: ignore
 
   race-stress:
