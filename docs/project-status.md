@@ -96,3 +96,4 @@ These need a person, a real host or a real account. Each is a checklist with a p
 - [Compatibility](compatibility.md): the platform matrix, enforced by `test/docs`.
 - [Roadmap](../ROADMAP.md) and the [release checklist](release-checklist.md).
 - Platform claims rule: [ADR-0036](adr/0036-distribution-notices-platform-claims.md).
+
