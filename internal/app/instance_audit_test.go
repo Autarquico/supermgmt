@@ -26,16 +26,9 @@ func newInstanceAuditWorld(t *testing.T) *instanceAuditWorld {
 	ctx := context.Background()
 	clock := domaintest.NewFakeClock(time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC))
 	dir := t.TempDir()
-	db, err := database.Open(ctx, filepath.Join(dir, "sm.db"), database.Options{Clock: clock})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	if err := db.Migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
+	db := migratedDB(t, clock)
 	ids := domaintest.NewSequentialIDs()
-	err = db.WithWriteTx(ctx, func(ctx context.Context, tx *database.Tx) error {
+	err := db.WithWriteTx(ctx, func(ctx context.Context, tx *database.Tx) error {
 		return database.CreateInstance(ctx, tx, database.Instance{ID: ids.NewID(), Name: "t", CreatedAt: clock.Now()})
 	})
 	if err != nil {
