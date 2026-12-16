@@ -3,6 +3,7 @@
 # matrix values in parentheses for matrix jobs. TestWorkflowPolicy_RequiredChecksMatchCI keeps this
 # list equal to the jobs of ci.yml; `nightly` is the aggregate job of nightly.yml, which the owner
 # dispatches on the release candidate before tagging.
+changes
 fmt
 vet
 lint

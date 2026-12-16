@@ -13,7 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Classifies the change once. code is false only for a pull request that touches nothing
+  # but documentation (*.md, docs/, site/): the Go, e2e, fixture and release jobs then skip
+  # (matrix legs run their steps as no-ops on Linux, so their check names stay the same) and
+  # their required checks are satisfied as skipped. Pushes to main always run everything, and
+  # a failure here runs everything too (the jobs test code != 'false').
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+        run: packaging/ci/classify-change.sh
+
   fmt:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +54,8 @@ jobs:
           fi
 
   vet:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +67,8 @@ jobs:
       - run: go vet ./...
 
   lint:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,23 +82,31 @@ jobs:
           version: v2.14.0
 
   test:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false' || matrix.os == 'ubuntu-latest'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false' || matrix.os == 'ubuntu-latest'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - run: make test
-      - name: pty handoff restoration
+      - if: needs.changes.outputs.code != 'false' || matrix.os == 'ubuntu-latest'
+        run: make test
+      - if: needs.changes.outputs.code != 'false' || matrix.os == 'ubuntu-latest'
+        name: pty handoff restoration
         run: make test-pty
 
   integration-fixtures:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -82,16 +116,21 @@ jobs:
     env:
       SM_FIXTURE_DISTRO: ${{ matrix.distro }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: node fixtures (systemd + sshd + docker in privileged containers), one node distro per leg
+      - if: needs.changes.outputs.code != 'false'
+        name: node fixtures (systemd + sshd + docker in privileged containers), one node distro per leg
         run: make integration-fixtures
 
   daemon-linux-peer:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -107,21 +146,28 @@ jobs:
         run: make test-daemon-peer
 
   race:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - run: make test-race
+      - if: needs.changes.outputs.code != 'false'
+        run: make test-race
 
   tidy:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,6 +190,8 @@ jobs:
       - run: make generate
 
   cross-build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,6 +203,8 @@ jobs:
       - run: make cross-build
 
   govulncheck:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,6 +216,8 @@ jobs:
       - run: make vuln
 
   release-snapshot:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -190,6 +242,8 @@ jobs:
         run: make release-check
 
   install-sh:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -210,6 +264,8 @@ jobs:
         run: make install-test
 
   api-check:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,6 +278,8 @@ jobs:
         run: make api-check
 
   workflow-policy:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -235,6 +293,8 @@ jobs:
         run: go test -count=1 -run WorkflowPolicy ./test/install/...
 
   e2e-server:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -248,6 +308,8 @@ jobs:
         run: make e2e-server
 
   e2e-install:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -272,6 +334,8 @@ jobs:
         run: make e2e-install E2E_DIST=dist
 
   e2e-appliance:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -286,6 +350,8 @@ jobs:
         run: make e2e-appliance
 
   e2e-upgrade:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -300,6 +366,8 @@ jobs:
         run: make e2e-upgrade
 
   e2e-mcp:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -327,6 +395,8 @@ jobs:
         run: make secrets-scan
 
   licenses:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -340,6 +410,8 @@ jobs:
         run: make licenses
 
   fuzz-inventory:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -353,6 +425,8 @@ jobs:
         run: make fuzz-inventory
 
   reproducible:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -374,6 +448,8 @@ jobs:
         run: make reproducible
 
   migration-test:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -429,49 +505,58 @@ jobs:
         run: npm run test:a11y
 
   e2e-lifecycle-container:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.runner || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the previous release is built from its milestone commit
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: install, upgrade, backup, restore, uninstall and purge in a systemd container
+      - if: needs.changes.outputs.code != 'false'
+        name: install, upgrade, backup, restore, uninstall and purge in a systemd container
         run: make e2e-lifecycle-container
 
   # Each leg is a fresh GitHub-hosted VM: the host-mutating tests refuse to run anywhere else and
   # refuse a second lifecycle on the same machine (ADR-0036).
   e2e-lifecycle-linux:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         mode: [server, local-client]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.runner || 'ubuntu-latest' }}
     timeout-minutes: 60
     env:
       SM_E2E_VM: "1"
       LIFECYCLE_MODE: ${{ matrix.mode }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
       - name: root runs git on this checkout
-        if: matrix.mode == 'server'
+        if: (needs.changes.outputs.code != 'false') && (matrix.mode == 'server')
         run: sudo git config --system --add safe.directory "$GITHUB_WORKSPACE"
       - name: systemd user session for the resident daemon
-        if: matrix.mode == 'local-client'
+        if: (needs.changes.outputs.code != 'false') && (matrix.mode == 'local-client')
         run: |
           sudo loginctl enable-linger "$USER"
           uid="$(id -u)"
@@ -481,30 +566,38 @@ jobs:
           done
           echo "XDG_RUNTIME_DIR=/run/user/$uid" >>"$GITHUB_ENV"
           echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >>"$GITHUB_ENV"
-      - name: real host lifecycle (install.sh or sm install, held upgrade, backup, restore, uninstall, purge)
+      - if: needs.changes.outputs.code != 'false'
+        name: real host lifecycle (install.sh or sm install, held upgrade, backup, restore, uninstall, purge)
         run: make e2e-lifecycle-vm
 
   e2e-lifecycle-macos:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         mode: [local-client]
-    runs-on: macos-15
+    runs-on: ${{ needs.changes.outputs.code != 'false' && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 60
     env:
       SM_E2E_VM: "1"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: real launchd lifecycle (resident daemon, held upgrade, backup, restore, uninstall, purge, client login)
+      - if: needs.changes.outputs.code != 'false'
+        name: real launchd lifecycle (resident daemon, held upgrade, backup, restore, uninstall, purge, client login)
         run: make e2e-lifecycle-macos
 
   e2e-crash:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -519,6 +612,8 @@ jobs:
         run: make e2e-crash
 
   e2e-chain:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
