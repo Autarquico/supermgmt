@@ -296,9 +296,11 @@ func (p execPVE) AvailableTemplates(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// "system <name>" up to PVE 9.1; PVE 9.2 adds the architecture as a third column (seen on
+	// 9.2.28 and 9.3.1). The name keeps its architecture suffix either way.
 	var names []string
 	for _, line := range strings.Split(out, "\n") {
-		if f := strings.Fields(line); len(f) == 2 && f[0] == "system" {
+		if f := strings.Fields(line); len(f) >= 2 && f[0] == "system" {
 			names = append(names, f[1])
 		}
 	}

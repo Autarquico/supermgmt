@@ -327,6 +327,24 @@ func TestPVE_VersionAndTemplatesAndNextID(t *testing.T) {
 	}
 }
 
+// The output of PVE 9.2 and later carries an architecture column (recorded on 9.3.1,
+// 2026-12-16); before it, a host without a downloaded template could not install.
+func TestPVE_AvailableTemplatesReadsTheArchitectureColumn(t *testing.T) {
+	p, r := newRecordedPVE()
+	r.answer = func(Command) ([]byte, error) {
+		return []byte("system          debian-12-standard_12.12-1_amd64.tar.zst                     amd64\n" +
+			"system          debian-13-standard_13.6-1_amd64.tar.zst                      amd64\n" +
+			"system          debian-13-standard_13.6-1_arm64.tar.zst                      arm64\n"), nil
+	}
+	names, err := p.AvailableTemplates(bg)
+	if err != nil || len(names) != 3 {
+		t.Fatalf("available %v %v", names, err)
+	}
+	if got := highestTemplate(names, func(v string) string { return v }); got != "debian-13-standard_13.6-1_amd64.tar.zst" {
+		t.Fatalf("highest template %q, want the amd64 Debian 13 one", got)
+	}
+}
+
 func TestPVE_NextIDStopsOnAToolFailure(t *testing.T) {
 	p, r := newRecordedPVE()
 	r.answer = func(Command) ([]byte, error) { return nil, errors.New("cannot start pvesh") }
