@@ -1,6 +1,7 @@
 package install_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,8 +13,9 @@ import (
 
 const classifyChangeScript = "../../packaging/ci/classify-change.sh"
 
-// classify builds a base commit and a merge commit on top of it that changes files, then
-// runs the script there for event, and returns what it wrote to GITHUB_OUTPUT.
+// classify builds a base commit (README.md, internal/app/jobs.go) and a merge commit on top
+// of it that writes files ("a -> b" renames a), then runs the script there for event, and
+// returns what it wrote to GITHUB_OUTPUT.
 func classify(t *testing.T, event string, files ...string) string {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -46,10 +48,18 @@ func classify(t *testing.T, event string, files ...string) string {
 	}
 	git("init", "-q", "-b", "main")
 	write("README.md")
+	write("internal/app/jobs.go")
 	git("add", ".")
 	git("commit", "-q", "-m", "base")
 	git("checkout", "-q", "-b", "pr")
 	for _, f := range files {
+		if from, to, ok := strings.Cut(f, " -> "); ok { // a rename
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, to)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			git("mv", from, to)
+			continue
+		}
 		write(f)
 	}
 	git("add", ".")
@@ -72,13 +82,18 @@ func classify(t *testing.T, event string, files ...string) string {
 }
 
 func TestClassifyChange_APullRequestOfOnlyDocsSkipsTheCode(t *testing.T) {
-	if got := classify(t, "pull_request", "README.md", "docs/guide.md", "docs/img/flow.svg", "site/src/index.astro"); got != "code=false" {
+	if got := classify(t, "pull_request", "README.md", "docs/guide.md", "docs/img/flow.svg", "site/src/index.astro", ".github/ISSUE_TEMPLATE/bug.md"); got != "code=false" {
 		t.Fatalf("docs-only pull request: got %q, want code=false", got)
 	}
 }
 
 func TestClassifyChange_AnyOtherFileRunsTheCode(t *testing.T) {
-	for _, f := range []string{"internal/app/jobs.go", "Makefile", ".github/workflows/ci.yml", "go.mod", "docs.go", "markdown.mdx"} {
+	for _, f := range []string{
+		"internal/app/added.go", "Makefile", ".github/workflows/ci.yml", "go.mod", "docs.go", "markdown.mdx",
+		"test/fixtures/migrations/PROVENANCE.md", // a .md that tests read as data
+		"internal/app/jobs.go -> docs/jobs.go",   // a rename into docs/ removes code
+		"internal/app/jobs.go -> jobs.md",
+	} {
 		if got := classify(t, "pull_request", "docs/guide.md", f); got != "code=true" {
 			t.Errorf("pull request with %s: got %q, want code=true", f, got)
 		}
@@ -147,5 +162,16 @@ func TestCI_DocsOnlySkippingKeepsEveryRequiredCheckReporting(t *testing.T) {
 				t.Errorf("%s step %d runs on a docs-only change (if %q)", name, i+1, s.If)
 			}
 		}
+	}
+}
+
+// A file list past the pipe buffer must not turn a code change into a docs-only one.
+func TestClassifyChange_AHugePullRequestWithCodeRunsTheCode(t *testing.T) {
+	files := []string{"api/added.go"} // sorts first, so grep finds it before reading the rest
+	for i := range 2500 {
+		files = append(files, fmt.Sprintf("docs/generated/a-fairly-long-page-name-to-fill-the-buffer-%04d.md", i))
+	}
+	if got := classify(t, "pull_request", files...); got != "code=true" {
+		t.Fatalf("2501 files with one Go file: got %q, want code=true", got)
 	}
 }
