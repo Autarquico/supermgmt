@@ -58,8 +58,11 @@ func TestFirstPaintNeedsNoData(t *testing.T) {
 	}
 }
 
-// A node that never answers must not freeze the UI: keys and rendering stay
-// fast while its request is pending, and the request ends in a visible error.
+// A node that never answers must not freeze the UI: keys and rendering keep
+// working while its request is pending, and the request ends in a visible error.
+// The requests are held open until the keys are done, so an Update that waited
+// on them would never return; the bound only catches that deadlock and does not
+// measure speed, which under -race on a shared runner is not a property.
 func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 	for name, hook := range map[string]func(ctx context.Context) error{
 		"honours its context": func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() },
@@ -77,8 +80,10 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 			h.start()
 			h.press("2")
 			h.selectNode("web-1")
-			api.hook("GetNode", hook)
-			api.hook("ListServices", hook)
+			keysDone := make(chan struct{})
+			heldOpen := func(ctx context.Context) error { <-keysDone; return hook(ctx) }
+			api.hook("GetNode", heldOpen)
+			api.hook("ListServices", heldOpen)
 
 			pending := h.send(keyMsg("enter")) // opens the node: two requests that never answer
 			replies := make(chan tea.Msg, 16)
@@ -88,12 +93,13 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 				go func() { defer wg.Done(); replies <- c() }()
 			}
 
-			for range 100 {
-				completesWithin(t, 50*time.Millisecond, "a key press while a node does not answer", func() {
+			completesWithin(t, 10*time.Second, "100 key presses while a node does not answer", func() {
+				for range 100 {
 					_ = h.send(keyMsg("j"))
 					_ = h.view()
-				})
-			}
+				}
+			})
+			close(keysDone)
 			wg.Wait()
 			close(replies)
 			for msg := range replies {
