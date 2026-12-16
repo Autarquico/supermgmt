@@ -21,6 +21,7 @@ STRESS_COUNT ?= 20
 CROSS_TARGETS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 E2E_DIST ?=
 E2E_TIMEOUT ?= 40m
+E2E_CRASH_TIMEOUT ?= 90m
 FIXTURE_ARGS ?= -ref main
 LIFECYCLE_MODE ?= server
 CHECKSUMS ?=
@@ -182,7 +183,7 @@ e2e-lifecycle-macos: ## e2e on a DISPOSABLE macOS runner: real launchd lifecycle
 	go test -tags 'e2e hostlifecycle' -p 1 -count=1 -timeout $(E2E_TIMEOUT) -run '^TestLifecycleMacOS_LocalClient$$' -v ./test/e2e/
 
 e2e-crash: ## e2e: kill the installer at all 20 upgrade crash points and rerun (needs Docker; about 11 minutes)
-	go test -tags e2e -p 1 -count=1 -timeout 90m -run 'TestM6_CrashUpgrade' ./test/e2e/
+	go test -tags e2e -p 1 -count=1 -timeout $(E2E_CRASH_TIMEOUT) -run 'TestM6_CrashUpgrade' ./test/e2e/
 
 e2e-chain: ## e2e: upgrade the M2 fixture world to the latest release in one jump (needs Docker and the full history)
 	go test -tags 'e2e fixtures' -p 1 -count=1 -timeout $(E2E_TIMEOUT) -run '^TestM6_UpgradeChain' ./test/e2e/

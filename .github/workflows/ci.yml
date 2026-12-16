@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A push to main gets its own group, so a queued main run is never cancelled by the next merge.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -248,6 +249,9 @@ jobs:
   e2e-server:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -260,7 +264,10 @@ jobs:
 
   e2e-install:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -285,6 +292,9 @@ jobs:
   e2e-appliance:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -299,6 +309,9 @@ jobs:
   e2e-upgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -313,6 +326,9 @@ jobs:
   e2e-mcp:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -446,6 +462,9 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 8m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -468,6 +487,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     env:
+      E2E_TIMEOUT: 8m
       SM_E2E_VM: "1"
       LIFECYCLE_MODE: ${{ matrix.mode }}
     steps:
@@ -503,6 +523,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     env:
+      E2E_TIMEOUT: 8m
       SM_E2E_VM: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -518,6 +539,9 @@ jobs:
   e2e-crash:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_CRASH_TIMEOUT: 30m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -532,6 +556,9 @@ jobs:
   e2e-chain:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # go test's own timeout stays below the job's, so a hang names the test and dumps goroutines.
+    env:
+      E2E_TIMEOUT: 12m
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
