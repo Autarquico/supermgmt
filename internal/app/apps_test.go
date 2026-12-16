@@ -554,7 +554,7 @@ func TestACursorTheDaemonDidNotIssueIsNoCursorAndReportsAGap(t *testing.T) {
 }
 
 func TestACursorOfAnEarlierDaemonRunIsStale(t *testing.T) {
-	t.Parallel()
+	// It changes the package variable cursorKey, so it stays serial.
 	f := newAppsFixture(t)
 	held := []string{stamped(1, "one")}
 	f.writeLog(webID, &held)

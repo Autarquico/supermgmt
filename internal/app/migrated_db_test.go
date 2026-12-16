@@ -21,7 +21,9 @@ var templateCache = struct {
 	mu   sync.Mutex
 	dir  string
 	byAt map[int64]string
-}{byAt: map[int64]string{}}
+	// builds counts the migrations run per instant; a template reused is never built twice.
+	builds map[int64]int
+}{byAt: map[int64]string{}, builds: map[int64]int{}}
 
 func TestMain(m *testing.M) {
 	code := m.Run()
@@ -84,6 +86,7 @@ func migratedTemplate(t *testing.T, at time.Time) string {
 		t.Fatalf("SnapshotTo template: %v", err)
 	}
 	templateCache.byAt[key] = path
+	templateCache.builds[key]++
 	return path
 }
 
@@ -123,5 +126,24 @@ func TestFixtureStartsFromMigratedCopy(t *testing.T) {
 	}
 	if got := count(second); got != before {
 		t.Fatalf("second fixture sees %d environments, want %d: writes leaked between fixtures", got, before)
+	}
+}
+
+func TestMigrationsRunOncePerClockInstantHoweverManyDatabasesAreOpened(t *testing.T) {
+	t.Parallel()
+	at := epoch.Add(1234567 * time.Hour) // an instant no other test starts from
+	other := at.Add(time.Second)
+	for range 3 {
+		migratedDB(t, domaintest.NewFakeClock(at))
+	}
+	migratedDB(t, domaintest.NewFakeClock(other))
+	migratedDB(t, domaintest.NewFakeClock(other))
+
+	templateCache.mu.Lock()
+	defer templateCache.mu.Unlock()
+	for _, instant := range []time.Time{at, other} {
+		if got := templateCache.builds[instant.UnixNano()]; got != 1 {
+			t.Errorf("migrations ran %d times for %v, want once", got, instant)
+		}
 	}
 }

@@ -135,7 +135,7 @@ func TestTheAnswerForOneAppCarriesWhyItCouldNotBeReadLive(t *testing.T) {
 }
 
 func TestANodeThatGoesSilentIsShownStaleWithinTheBudgetWhileTheCallerWaits(t *testing.T) {
-	t.Parallel()
+	// It changes the package variable appsBudget, so it stays serial.
 	f := newAppsFixture(t)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
