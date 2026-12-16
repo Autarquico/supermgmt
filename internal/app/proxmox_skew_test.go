@@ -10,6 +10,7 @@ import (
 )
 
 func TestProxmoxSync_ClockSkew(t *testing.T) {
+	t.Parallel()
 	const behind = 90 * time.Second
 	c := newPVECluster(t)
 	c.clock.Set(time.Now().Add(-behind)) //nolint:forbidigo // the fake PVE stamps Date with the real clock
@@ -41,6 +42,7 @@ func (undatedClient) Resources(context.Context) (proxmox.Inventory, error) {
 }
 
 func TestReadInventory_SkewIsPVEMinusLocalAndUnknownIsNeverZeroSkew(t *testing.T) {
+	t.Parallel()
 	local := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 	sync := &ProxmoxSync{cfg: Config{Clock: domaintest.NewFakeClock(local)}}
 	tests := []struct {
@@ -66,6 +68,7 @@ func TestReadInventory_SkewIsPVEMinusLocalAndUnknownIsNeverZeroSkew(t *testing.T
 }
 
 func TestSyncReportSameAs_OnlyAMovedSkewOrAChangedKnowledgeIsNews(t *testing.T) {
+	t.Parallel()
 	base := SyncReport{OK: true, ClockSkew: 10 * time.Second}
 	tests := []struct {
 		name  string
@@ -87,6 +90,7 @@ func TestSyncReportSameAs_OnlyAMovedSkewOrAChangedKnowledgeIsNews(t *testing.T) 
 }
 
 func TestProxmoxCorrelationWindowUsesTheClientsExportedDefaultTimeout(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	evidence, err := NewProxmoxEvidence(c.cfg, c.sync, 0)
 	mustf(t, err, "NewProxmoxEvidence")

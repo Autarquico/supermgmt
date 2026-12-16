@@ -75,6 +75,7 @@ func (r *recovery) state() domain.JobState { return r.job_(r.job.ID).State }
 func (r *recovery) job_(id domain.ID) jobs.Job { return r.fixture.job(id) }
 
 func TestAKillBeforeTheCommandStartedFailsTheJobWithMarkerAbsentProof(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.reply("marker.state", "absent\n")
 
@@ -92,6 +93,7 @@ func TestAKillBeforeTheCommandStartedFailsTheJobWithMarkerAbsentProof(t *testing
 }
 
 func TestAKillAfterTheCommandCompletedSucceedsTheJobFromTheAdaptersEvidence(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.reply("marker.state", "started\n")
 	r.adapter.observe = func(int) (jobs.Evidence, error) { return complete(jobs.ClassComplete), nil }
@@ -109,6 +111,7 @@ func TestAKillAfterTheCommandCompletedSucceedsTheJobFromTheAdaptersEvidence(t *t
 }
 
 func TestAnUnreachableNodeHoldsTheJobForAHuman(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.down("marker.state", smerr.New(smerr.CodeNodeUnreachable, "", "connection refused"))
 
@@ -120,6 +123,7 @@ func TestAnUnreachableNodeHoldsTheJobForAHuman(t *testing.T) {
 }
 
 func TestAnUnreadableMarkersDirectoryIsNotEvidenceOfAbsence(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.reply("marker.state", "unavailable\n")
 
@@ -131,6 +135,7 @@ func TestAnUnreadableMarkersDirectoryIsNotEvidenceOfAbsence(t *testing.T) {
 }
 
 func TestAnInconclusiveStateHoldsTheJob(t *testing.T) {
+	t.Parallel()
 	for name, observe := range map[string]func(int) (jobs.Evidence, error){
 		"changed but not active": func(int) (jobs.Evidence, error) { return complete(jobs.ClassUnknown), nil },
 		"no completion proof": func(int) (jobs.Evidence, error) {
@@ -150,6 +155,7 @@ func TestAnInconclusiveStateHoldsTheJob(t *testing.T) {
 }
 
 func TestAnInvocationIDThatChangesBetweenSamplesDoesNotPair(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.reply("marker.state", "started\n")
 	first := r.adapter.observeCalls + 1 // the first sample the reconciler takes
@@ -174,6 +180,7 @@ func TestAnInvocationIDThatChangesBetweenSamplesDoesNotPair(t *testing.T) {
 }
 
 func TestTheRouterRefusesIntentsItDoesNotUnderstand(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	dispatched := time.Now() //nolint:forbidigo // an arbitrary instant for a value object
 	tests := map[string]jobs.Intent{
@@ -190,6 +197,7 @@ func TestTheRouterRefusesIntentsItDoesNotUnderstand(t *testing.T) {
 }
 
 func TestEvidenceWithoutAFingerprintIsNeverPassedOn(t *testing.T) {
+	t.Parallel()
 	r := newRecovery(t)
 	r.node.reply("marker.state", "done 0\n")
 	r.adapter.observe = func(int) (jobs.Evidence, error) {

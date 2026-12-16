@@ -44,6 +44,7 @@ func (c *pveCluster) providerView() wire.Provider {
 }
 
 func TestNodeViewsCarryTheProxmoxIdentityStatusAndPresenceOfDiscoveredObjects(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -65,6 +66,7 @@ func TestNodeViewsCarryTheProxmoxIdentityStatusAndPresenceOfDiscoveredObjects(t 
 }
 
 func TestNodeViewsMarkAGoneGuestAbsentAndWhatTheTokenNoLongerSeesInaccessible(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	c.fake.RemoveGuest(200)
@@ -99,6 +101,7 @@ func TestNodeViewsMarkAGoneGuestAbsentAndWhatTheTokenNoLongerSeesInaccessible(t 
 }
 
 func TestNodeViewsListTheStoragesOfTheirClusterMember(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -118,6 +121,7 @@ func TestNodeViewsListTheStoragesOfTheirClusterMember(t *testing.T) {
 }
 
 func TestNodeViewsLeaveProxmoxNilForNodesProxmoxDidNotDiscover(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	page, err := c.inventory().ListNodes(context.Background(), c.caller(c.alice), wire.NodeQuery{})
@@ -134,6 +138,7 @@ func TestNodeViewsLeaveProxmoxNilForNodesProxmoxDidNotDiscover(t *testing.T) {
 }
 
 func TestProviderViewsReportWhyTheLatestSyncFailedAndClearItOnRecovery(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	if got := c.providerView().LastError; got != "" {
@@ -156,6 +161,7 @@ func TestProviderViewsReportWhyTheLatestSyncFailedAndClearItOnRecovery(t *testin
 }
 
 func TestSetupViewShowsTheTLSServerNameOfAProxmoxSetup(t *testing.T) {
+	t.Parallel()
 	meta := runtimes.SetupMeta{SetupVersion: runtimes.SetupVersion, Proxmox: &runtimes.ProxmoxMeta{TLSServerName: "pve.lab.example"}}
 
 	if got := setupView(meta).ProxmoxTLSServerName; got != "pve.lab.example" {
@@ -167,6 +173,7 @@ func TestSetupViewShowsTheTLSServerNameOfAProxmoxSetup(t *testing.T) {
 }
 
 func TestNodeViewsCarryTheMetricsAClusterSyncRecordedForNodesAndGuests(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -181,6 +188,7 @@ func TestNodeViewsCarryTheMetricsAClusterSyncRecordedForNodesAndGuests(t *testin
 }
 
 func TestNodeViewsLeaveMetricsEmptyForANodeWhoseStatisticsPVEStripped(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.fake.Revoke(pveTokenUser, "/", pveRole)
 	for _, path := range []string{"/vms", "/storage"} {

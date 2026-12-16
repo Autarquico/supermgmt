@@ -57,6 +57,7 @@ func (m *mcpcFixture) oauthToken(hash string) database.OAuthAccessToken {
 }
 
 func TestApplyApproved_MCPClientRegistrationGivesAnIdentityWithoutRolesEvenForAnAdminRequester(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	client := m.register(mcpcLocal("claude-code"))
@@ -80,6 +81,7 @@ func TestApplyApproved_MCPClientRegistrationGivesAnIdentityWithoutRolesEvenForAn
 }
 
 func TestApplyApproved_MCPClientApprovedAtIsTheLastApproval(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	res, err := m.svc.Register(context.Background(), m.caller(m.admin), mcpcLocal("claude-code"))
 	mustf(t, err, "Register")
@@ -105,6 +107,7 @@ func TestApplyApproved_MCPClientApprovedAtIsTheLastApproval(t *testing.T) {
 }
 
 func TestApplyApproved_MCPClientRegistrationConvergesOnRetry(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 	params, err := payloadOf[mcpRegisterParams](m.job(*client.RegistrationJobID))
@@ -127,6 +130,7 @@ func TestApplyApproved_MCPClientRegistrationConvergesOnRetry(t *testing.T) {
 }
 
 func TestApplyApproved_MCPClientDeleteRevokesEverythingAndKeepsHistory(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcRemote("web", "sub-1", "cid-1"))
 	m.seeOAuthToken(client, "hash-a")
@@ -157,6 +161,7 @@ func TestApplyApproved_MCPClientDeleteRevokesEverythingAndKeepsHistory(t *testin
 }
 
 func TestApplyApproved_MCPClientDeleteRevokesTheLocalToken(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 	issued, err := m.issue(m.admin, client.ID, time.Hour)
@@ -172,6 +177,7 @@ func TestApplyApproved_MCPClientDeleteRevokesTheLocalToken(t *testing.T) {
 }
 
 func TestApplyApproved_MCPClientDeleteTwiceChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 	m.deleteClient(client.ID)
@@ -184,6 +190,7 @@ func TestApplyApproved_MCPClientDeleteTwiceChangesNothing(t *testing.T) {
 }
 
 func TestApplyApproved_MCPClientDeleteUnknownIsNotFound(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	_, err := m.svc.Delete(context.Background(), m.caller(m.admin), "no-such-client")
@@ -192,6 +199,7 @@ func TestApplyApproved_MCPClientDeleteUnknownIsNotFound(t *testing.T) {
 }
 
 func TestApplyApproved_MCPClientReRegisteringADeletedRemoteTripleReusesTheIdentityWithoutRoles(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	old := m.register(mcpcRemote("web", "sub-1", "cid-1"))
 	m.seeOAuthToken(old, "hash-old")
@@ -224,6 +232,7 @@ func TestApplyApproved_MCPClientReRegisteringADeletedRemoteTripleReusesTheIdenti
 }
 
 func TestApplyApproved_MCPClientRevokedAccessTokenCannotBeAttachedToTheNewClient(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	old := m.register(mcpcRemote("web", "sub-1", "cid-1"))
 	m.seeOAuthToken(old, "hash-old")
@@ -242,6 +251,7 @@ func TestApplyApproved_MCPClientRevokedAccessTokenCannotBeAttachedToTheNewClient
 }
 
 func TestApplyApproved_MCPClientLocalReRegistrationUnderTheSameNameIsANewIdentity(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	old := m.register(mcpcLocal("claude-code"))
 	m.deleteClient(old.ID)
@@ -257,6 +267,7 @@ func TestApplyApproved_MCPClientLocalReRegistrationUnderTheSameNameIsANewIdentit
 }
 
 func TestApplyApproved_MCPClientDeleteWaitingForApprovalChangesNothingUntilApplied(t *testing.T) {
+	t.Parallel()
 	pol, err := policy.Parse([]byte(`version: 1
 rules:
   - {name: admin, subjects: ['role:admin'], allow: ['mcp_client.register', 'mcp_client.delete'], require_approval: true, approvals: 1}

@@ -10,6 +10,7 @@ import (
 )
 
 func TestEnableRepairsAnObjectThatVanishedFromCloudflare(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		kind   string
 		vanish func(t *testing.T, ts *tunnelSetting, o database.TunnelObjects)
@@ -55,6 +56,7 @@ func TestEnableRepairsAnObjectThatVanishedFromCloudflare(t *testing.T) {
 }
 
 func TestARerunUpdatesTheAccessApplicationOnlyWhenTheIdentityProvidersChanged(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	updates := func() int {
 		n := 0
@@ -92,6 +94,7 @@ func TestARerunUpdatesTheAccessApplicationOnlyWhenTheIdentityProvidersChanged(t 
 // An empty access_identity_providers means one-time PIN: Cloudflare stores the
 // PIN provider's ID, and a re-run must compare against that, not against [].
 func TestARerunWithOneTimePINMakesNoAccessApplicationUpdate(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t, cffake.WithOneTimePIN())
 	ts.handler.tunnel.opts.Config.AccessIdentityProviders = nil
 	ts.plan()

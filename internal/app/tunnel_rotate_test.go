@@ -110,6 +110,7 @@ func (ts *tunnelSetting) wantRotated(old cffake.ServiceToken) {
 }
 
 func TestRotationOverlapsTheTokensAndDeletesTheOldOneLast(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	old, base, versions := ts.cf.ServiceTokens()[0], len(ts.cf.Mutations()), ts.secrets.versions("cloudflare/access-service-token")
 	caught := ts.watchAdmission()
@@ -150,6 +151,7 @@ func TestRotationOverlapsTheTokensAndDeletesTheOldOneLast(t *testing.T) {
 }
 
 func TestRotationUnderEveryFaultNeverLeavesTheDialerWithoutAnAdmittedToken(t *testing.T) {
+	t.Parallel()
 	clean := newEnabledTunnel(t)
 	base := len(clean.cf.Mutations())
 	clean.planRotation()
@@ -205,6 +207,7 @@ func TestRotationUnderEveryFaultNeverLeavesTheDialerWithoutAnAdmittedToken(t *te
 }
 
 func TestASecondRotationUsesAnotherNameAndLeavesOneToken(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.planRotation()
 	mustf(t, ts.attempt(), "first rotation")
@@ -224,6 +227,7 @@ func TestASecondRotationUsesAnotherNameAndLeavesOneToken(t *testing.T) {
 }
 
 func TestAnEnableAfterARotationKeepsTheRotatedToken(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.planRotation()
 	mustf(t, ts.attempt(), "rotation")
@@ -242,6 +246,7 @@ func TestAnEnableAfterARotationKeepsTheRotatedToken(t *testing.T) {
 }
 
 func TestRotationNeedsAnExistingServiceToken(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.planRotation()
 
@@ -254,6 +259,7 @@ func TestRotationNeedsAnExistingServiceToken(t *testing.T) {
 }
 
 func TestARotationPlanNeedsAConnectionTakesTheInstanceLockAndIsHighRisk(t *testing.T) {
+	t.Parallel()
 	plain := newSetting(t) // no cloudflare: block
 	instance, err := database.GetInstance(context.Background(), plain.db.Reader())
 	mustf(t, err, "GetInstance")

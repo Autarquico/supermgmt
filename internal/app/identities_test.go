@@ -80,6 +80,7 @@ func (f *fixture) tokenRow(id domain.ID) database.APIToken {
 }
 
 func TestAnAdminListsEveryIdentityWithItsRolesAndWhetherItIsDisabled(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -110,6 +111,7 @@ func TestAnAdminListsEveryIdentityWithItsRolesAndWhetherItIsDisabled(t *testing.
 }
 
 func TestIdentitiesArePagedByACursor(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -128,6 +130,7 @@ func TestIdentitiesArePagedByACursor(t *testing.T) {
 }
 
 func TestAnAdminListsTheTokensOfAnotherIdentityRevokedOnesIncluded(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -156,6 +159,7 @@ func TestAnAdminListsTheTokensOfAnotherIdentityRevokedOnesIncluded(t *testing.T)
 }
 
 func TestOnlyAnAdminMayListIdentitiesTheirTokensOrDisableAndEnableThem(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t, operatorsManageIdentities)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -195,6 +199,7 @@ func TestOnlyAnAdminMayListIdentitiesTheirTokensOrDisableAndEnableThem(t *testin
 }
 
 func TestDisablingAnIdentityRevokesItsCredentialsAndRemovesItsRolesInOneStep(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -239,6 +244,7 @@ func TestDisablingAnIdentityRevokesItsCredentialsAndRemovesItsRolesInOneStep(t *
 }
 
 func TestADisabledIdentityCanNoLongerActEvenWithAnUnrevokedCredential(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -252,6 +258,7 @@ func TestADisabledIdentityCanNoLongerActEvenWithAnUnrevokedCredential(t *testing
 }
 
 func TestDisablingADisabledIdentitySucceedsAndAuditsOnce(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -267,6 +274,7 @@ func TestDisablingADisabledIdentitySucceedsAndAuditsOnce(t *testing.T) {
 }
 
 func TestTheLastEnabledAdminCannotBeDisabledNotEvenByItself(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	token := f.apiToken(f.admin, "ci", time.Hour)
@@ -286,6 +294,7 @@ func TestTheLastEnabledAdminCannotBeDisabledNotEvenByItself(t *testing.T) {
 }
 
 func TestAnMCPIdentityBoundToAdminDoesNotCountAsTheAdminThatRemains(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -302,6 +311,7 @@ func TestAnMCPIdentityBoundToAdminDoesNotCountAsTheAdminThatRemains(t *testing.T
 }
 
 func TestTheLastAdminIsNotDisabledByRetiringTheMCPClientThatWasTheOtherOne(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	a := newAuth(t, m.fixture, nil)
 	client := m.register(mcpcLocal("laptop"))
@@ -325,6 +335,7 @@ func TestTheLastAdminIsNotDisabledByRetiringTheMCPClientThatWasTheOtherOne(t *te
 }
 
 func TestAnAdminMayDisableAnotherAdminWhileOneRemains(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	second := f.secondAdmin()
@@ -340,6 +351,7 @@ func TestAnAdminMayDisableAnotherAdminWhileOneRemains(t *testing.T) {
 }
 
 func TestTwoAdminsDisablingEachOtherAtOnceLeaveExactlyOneEnabled(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	second := f.secondAdmin()
@@ -376,6 +388,7 @@ func countNil(errs []error) int {
 }
 
 func TestTheSystemAndMCPIdentitiesAreNotDisabledHere(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	var system, agent domain.ID
@@ -397,6 +410,7 @@ func TestTheSystemAndMCPIdentitiesAreNotDisabledHere(t *testing.T) {
 }
 
 func TestDisablingAnUnknownIdentityIsNotFound(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 
@@ -406,6 +420,7 @@ func TestDisablingAnUnknownIdentityIsNotFound(t *testing.T) {
 }
 
 func TestEnablingAnIdentityRestoresNeitherItsRolesNorItsCredentials(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -436,6 +451,7 @@ func TestEnablingAnIdentityRestoresNeitherItsRolesNorItsCredentials(t *testing.T
 }
 
 func TestADisableEnableRegrantCycleLeavesTheOldCredentialsRevoked(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -460,6 +476,7 @@ func TestADisableEnableRegrantCycleLeavesTheOldCredentialsRevoked(t *testing.T) 
 }
 
 func TestADisabledAdminDoesNotKeepBootstrapClosed(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)
@@ -487,6 +504,7 @@ func (m *mcpcFixture) client(id domain.ID) database.MCPClient {
 }
 
 func TestAJobQueuedByAnIdentityFailsAtClaimOnceItIsDisabled(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	id := approvedReboot(f)
@@ -499,6 +517,7 @@ func TestAJobQueuedByAnIdentityFailsAtClaimOnceItIsDisabled(t *testing.T) {
 }
 
 func TestAJobAlreadyRunningWhenItsIdentityIsDisabledFinishes(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	id := approvedReboot(f)
@@ -520,6 +539,7 @@ func TestAJobAlreadyRunningWhenItsIdentityIsDisabledFinishes(t *testing.T) {
 }
 
 func TestDisablingAnIdentityRetiresTheMCPClientsItRequestedAndTheirTokens(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	a := newAuth(t, m.fixture, nil)
 	ctx := context.Background()
@@ -562,6 +582,7 @@ func TestDisablingAnIdentityRetiresTheMCPClientsItRequestedAndTheirTokens(t *tes
 }
 
 func TestDisablingAnIdentityLeavesTheMCPClientsOfOthersAlone(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	a := newAuth(t, m.fixture, nil)
 	client := m.register(mcpcLocal("laptop"))
@@ -576,6 +597,7 @@ func TestDisablingAnIdentityLeavesTheMCPClientsOfOthersAlone(t *testing.T) {
 }
 
 func TestDisablingAnIdentityInvalidatesItsUnusedJoinTokensOnly(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	insert := func(id, by domain.ID, consumed bool) {
@@ -613,6 +635,7 @@ func TestDisablingAnIdentityInvalidatesItsUnusedJoinTokensOnly(t *testing.T) {
 }
 
 func TestDisablingOrEnablingAnIdentityAnswersItsRolesWhateverItsState(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()

@@ -128,6 +128,7 @@ func (r *viaNodeRig) lastRef() string {
 }
 
 func TestViaNodeProviderSyncsThroughTheNodeRelay(t *testing.T) {
+	t.Parallel()
 	r := newViaNodeRig(t)
 	p := r.provider()
 	if p.Endpoint != "" || p.Config[providerConfigViaNode] != "web-1" {
@@ -151,6 +152,7 @@ func TestViaNodeProviderSyncsThroughTheNodeRelay(t *testing.T) {
 }
 
 func TestViaNodeProviderIsUnavailableWhenItsNodeCannotCarryIt(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		arrange func(*viaNodeRig)
 		code    smerr.Code
@@ -194,6 +196,7 @@ func TestViaNodeProviderIsUnavailableWhenItsNodeCannotCarryIt(t *testing.T) {
 }
 
 func TestViaNodeConfigurationOverridesWhatSetupRecorded(t *testing.T) {
+	t.Parallel()
 	r := newViaNodeRig(t)
 	target, err := r.sync.resolveTarget(context.Background(), r.provider())
 	mustf(t, err, "resolve defaults")
@@ -220,6 +223,7 @@ func TestViaNodeConfigurationOverridesWhatSetupRecorded(t *testing.T) {
 }
 
 func TestPowerPathReadsTheSameCredentialAsTheSync(t *testing.T) {
+	t.Parallel()
 	for name, configured := range map[string]string{"recorded by setup": "", "configured": "secret://providers/pve/token"} {
 		t.Run(name, func(t *testing.T) {
 			r := newViaNodeRig(t, func(p *config.ProxmoxProvider) { p.CredentialRef = configured })
@@ -246,6 +250,7 @@ func TestPowerPathReadsTheSameCredentialAsTheSync(t *testing.T) {
 }
 
 func TestViaNodeClientIsReusedUntilSomethingItIsBuiltFromChanges(t *testing.T) {
+	t.Parallel()
 	changes := map[string]func(*viaNodeRig){
 		"node revision": func(r *viaNodeRig) { r.bumpNodeRevision() },
 		"setup metadata": func(r *viaNodeRig) {
@@ -291,6 +296,7 @@ func TestViaNodeClientIsReusedUntilSomethingItIsBuiltFromChanges(t *testing.T) {
 }
 
 func TestViaNodeClientIsClosedWhenTheNodeGoesAway(t *testing.T) {
+	t.Parallel()
 	r := newViaNodeRig(t)
 	ctx := context.Background()
 	p := r.provider()
@@ -310,6 +316,7 @@ func TestViaNodeClientIsClosedWhenTheNodeGoesAway(t *testing.T) {
 }
 
 func TestRelayIdentityFollowsTheNodeItsHostKeyAndItsProxmoxMetadata(t *testing.T) {
+	t.Parallel()
 	node := domain.Node{ID: "n1", SpecRevision: 3, Endpoint: domain.NodeEndpoint{HostPublicKey: "ssh-ed25519 AAAA"}}
 	base := nodeProxmox{setup: runtimes.SetupMeta{KeyRef: "secret://ssh/default", KeyVersion: 1}, px: runtimes.ProxmoxMeta{CAPEM: "ca", TLSServerName: "pve"}}
 	want := relayIdentity(node, base)
@@ -331,6 +338,7 @@ func TestRelayIdentityFollowsTheNodeItsHostKeyAndItsProxmoxMetadata(t *testing.T
 }
 
 func TestViaNodeOfAReusedNameRelaysThroughTheLiveNodeNotTheRetiredOne(t *testing.T) {
+	t.Parallel()
 	r := newViaNodeRig(t)
 	ctx := context.Background()
 	old := r.node

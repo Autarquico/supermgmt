@@ -101,6 +101,7 @@ func (ts *tunnelSetting) sleptTotal() time.Duration {
 // ---- enrollment ----------------------------------------------------------------------------
 
 func TestAnEnrollmentDoesNotScanBeforeCloudflareServesTheHostname(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	edge := &fakeEdge{notYet: 1000}
 	es.useEdge(edge)
@@ -129,6 +130,7 @@ func TestAnEnrollmentDoesNotScanBeforeCloudflareServesTheHostname(t *testing.T) 
 }
 
 func TestAnEnrollmentThatCannotAskCloudflareWaitsAFixedTimeAndSaysSo(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.useEdge(&fakeEdge{unavailable: true})
 	view := es.start()
@@ -150,6 +152,7 @@ func TestAnEnrollmentThatCannotAskCloudflareWaitsAFixedTimeAndSaysSo(t *testing.
 }
 
 func TestTheFallbackNoteLeadsWithWhatToExpectAndCutsOnlyTheCause(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.useEdge(&fakeEdge{unavailable: true})
 	view := es.start()
@@ -167,6 +170,7 @@ func TestTheFallbackNoteLeadsWithWhatToExpectAndCutsOnlyTheCause(t *testing.T) {
 }
 
 func TestARestartedEnrollmentStillWaitsForTheHostname(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	edge := &fakeEdge{notYet: 1000}
 	es.useEdge(edge)
@@ -188,6 +192,7 @@ func TestARestartedEnrollmentStillWaitsForTheHostname(t *testing.T) {
 }
 
 func TestAServedHostnameThatTheSystemResolverDeniesIsNamedAsACachedNegativeAnswer(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.useEdge(&fakeEdge{diagnosed: true})
 	es.svc.opts.Scan = func(_ context.Context, target ssh.Target) (ssh.HostKey, error) {
@@ -217,6 +222,7 @@ func (d *denyingSecrets) Put(ctx context.Context, name string, plaintext audit.S
 }
 
 func TestTheDNSRecordIsNotRecordedUntilTheConnectorTokenIsStored(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	store := &denyingSecrets{TunnelSecrets: es.handler.tunnel.opts.Secrets, deny: true}
 	es.handler.tunnel.opts.Secrets = store
@@ -244,6 +250,7 @@ func TestTheDNSRecordIsNotRecordedUntilTheConnectorTokenIsStored(t *testing.T) {
 }
 
 func TestTheConnectorTokenIsReadableAsSoonAsTheEnrollmentWaits(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	es.work()
@@ -300,6 +307,7 @@ func (ts *tunnelSetting) flakyTunnel(edge *fakeEdge, failures int, err error) *f
 }
 
 func TestASetupWaitsForTheHostnameThenRetriesTheTunnelAndSucceedsOnTheFirstAttempt(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{notYet: 20} // 40 s of polling
 	ts.useEdge(edge)
@@ -318,6 +326,7 @@ func TestASetupWaitsForTheHostnameThenRetriesTheTunnelAndSucceedsOnTheFirstAttem
 }
 
 func TestASetupThatNeverSeesTheHostnameServedFailsAtItsStepAndASecondAttemptStillWaits(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{notYet: 1 << 20}
 	ts.useEdge(edge)
@@ -348,6 +357,7 @@ func TestASetupThatNeverSeesTheHostnameServedFailsAtItsStepAndASecondAttemptStil
 }
 
 func TestAFailedTunnelVerificationNamesTheDialFailureAndTheStep(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{}
 	ts.useEdge(edge)
@@ -369,6 +379,7 @@ func TestAFailedTunnelVerificationNamesTheDialFailureAndTheStep(t *testing.T) {
 }
 
 func TestASetupThatCouldNotAskCloudflareSaysSoWhenItsVerificationFails(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{unavailable: true, diagnosed: true}
 	ts.useEdge(edge)
@@ -387,6 +398,7 @@ func TestASetupThatCouldNotAskCloudflareSaysSoWhenItsVerificationFails(t *testin
 }
 
 func TestASetupVerificationThatTheCarrierRefusesIsNotRetried(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{}
 	ts.useEdge(edge)
@@ -402,6 +414,7 @@ func TestASetupVerificationThatTheCarrierRefusesIsNotRetried(t *testing.T) {
 }
 
 func TestOnlyAFailureThatWaitingCuresIsRetried(t *testing.T) {
+	t.Parallel()
 	accessRefusal := smerr.New(smerr.CodeNodeUnreachable, "", "Cloudflare Access did not admit the service token")
 	carrier := smerr.Wrap(ssh.CarrierFailure(errors.New("connection refused")), smerr.CodeNodeUnreachable, "", "cloudflare access preflight")
 	for name, tc := range map[string]struct {
@@ -421,6 +434,7 @@ func TestOnlyAFailureThatWaitingCuresIsRetried(t *testing.T) {
 }
 
 func TestASetupWhoseServedHostnameStillFailsToResolveNamesTheCachedNegativeAnswer(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{diagnosed: true}
 	ts.useEdge(edge)
@@ -439,6 +453,7 @@ func TestASetupWhoseServedHostnameStillFailsToResolveNamesTheCachedNegativeAnswe
 }
 
 func TestTheFallbackWaitCountsFromTheLatestInstantAPersistedCreationTimeCanStandFor(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.useEdge(&fakeEdge{})
 	engine := ts.handler.tunnel
@@ -458,6 +473,7 @@ func TestTheFallbackWaitCountsFromTheLatestInstantAPersistedCreationTimeCanStand
 // ---- elapsed deadlines ------------------------------------------------------------------------
 
 func TestSlowAnswersFromCloudflareDoNotStretchAnEnrollmentJobPastItsBudget(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.useEdge(&fakeEdge{notYet: 1 << 20, slow: 4 * time.Second})
 	es.start()
@@ -471,6 +487,7 @@ func TestSlowAnswersFromCloudflareDoNotStretchAnEnrollmentJobPastItsBudget(t *te
 }
 
 func TestSlowFailingDialsDoNotStretchTheSetupStepPastItsDeadline(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{}
 	ts.useEdge(edge)
@@ -490,6 +507,7 @@ func TestSlowFailingDialsDoNotStretchTheSetupStepPastItsDeadline(t *testing.T) {
 }
 
 func TestSlowAnswersFromCloudflareDoNotStretchTheSetupWaitPastItsDeadline(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	edge := &fakeEdge{notYet: 1 << 20, slow: 4 * time.Second}
 	ts.useEdge(edge)
@@ -510,6 +528,7 @@ func TestSlowAnswersFromCloudflareDoNotStretchTheSetupWaitPastItsDeadline(t *tes
 // ---- repair ----------------------------------------------------------------------------------
 
 func TestARepairThatRecreatesTheRecordConnectsOnlyOnceCloudflareServesIt(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	edge := &fakeEdge{notYet: 20}
 	ts.useEdge(edge)
@@ -527,6 +546,7 @@ func TestARepairThatRecreatesTheRecordConnectsOnlyOnceCloudflareServesIt(t *test
 }
 
 func TestARepairThatLeavesTheRecordAloneDoesNotWaitForCloudflare(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	edge := &fakeEdge{notYet: 1 << 20}
 	ts.useEdge(edge)

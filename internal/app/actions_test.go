@@ -69,6 +69,7 @@ func (a *action) intents(job domain.ID) []jobs.Intent {
 }
 
 func TestActRefusesWhatSetupDidNotGrant(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	ctx, by := context.Background(), n.caller(n.alice)
 
@@ -86,6 +87,7 @@ func TestActRefusesWhatSetupDidNotGrant(t *testing.T) {
 }
 
 func TestActInProductionWaitsForApprovalWithAPlan(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.grantSetup("nginx.service")
 
@@ -104,6 +106,7 @@ func TestActInProductionWaitsForApprovalWithAPlan(t *testing.T) {
 }
 
 func TestActIsDeniedForCallersWithoutThePermission(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.grantSetup("nginx.service")
 
@@ -115,6 +118,7 @@ func TestActIsDeniedForCallersWithoutThePermission(t *testing.T) {
 }
 
 func TestActRejectsAnUnknownVerb(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	_, err := n.svcs.Act(context.Background(), n.caller(n.alice), n.service.ID, "reload")
@@ -125,6 +129,7 @@ func TestActRejectsAnUnknownVerb(t *testing.T) {
 }
 
 func TestActIsIdempotentUnderTheSameKey(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.grantSetup("nginx.service")
 	first, _ := n.keyed(n.alice, "restart-1", "hash")
@@ -142,6 +147,7 @@ func TestActIsIdempotentUnderTheSameKey(t *testing.T) {
 }
 
 func TestTheHandlerRecordsTheIntentBeforeSendingAndSettlesOnEvidence(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	job := a.restartApproved()
 	var seenAtSend jobs.Intent
@@ -185,6 +191,7 @@ func containsMarker(line, marker string) bool {
 }
 
 func TestTheHandlerConnectsAsTheDedicatedUserWithThePinnedKey(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.restartApproved()
 	a.adapter.observe = func(int) (jobs.Evidence, error) { return complete(jobs.ClassComplete), nil }
@@ -200,6 +207,7 @@ func TestTheHandlerConnectsAsTheDedicatedUserWithThePinnedKey(t *testing.T) {
 }
 
 func TestTheHandlerWaitsForTheActionToSettle(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.restartApproved()
 	a.adapter.observe = func(call int) (jobs.Evidence, error) {
@@ -227,6 +235,7 @@ func (a *action) wantInterrupted(err error, job domain.ID) {
 }
 
 func TestANonZeroExitIsObservedNotConcluded(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	job := a.restartApproved()
 	a.dialer.as("supermgmt").exit("fake.restart", 3)
@@ -238,6 +247,7 @@ func TestANonZeroExitIsObservedNotConcluded(t *testing.T) {
 }
 
 func TestANonZeroExitWithProofThatNothingChangedFailsTheJob(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	job := a.restartApproved()
 	a.dialer.as("supermgmt").exit("fake.restart", 124) // timeout(1)
@@ -254,6 +264,7 @@ func TestANonZeroExitWithProofThatNothingChangedFailsTheJob(t *testing.T) {
 }
 
 func TestOnlyProvenNotStartedFailsAndAnythingElseIsUnknown(t *testing.T) {
+	t.Parallel()
 	for _, class := range []jobs.Classification{jobs.ClassUnknown, jobs.ClassPartialStable} {
 		a := newAction(t)
 		job := a.restartApproved()
@@ -275,6 +286,7 @@ func TestOnlyProvenNotStartedFailsAndAnythingElseIsUnknown(t *testing.T) {
 }
 
 func TestAnUnobservableOutcomeInterruptsTheJobAndIsNeverRetried(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	job := a.restartApproved()
 	a.adapter.observe = func(int) (jobs.Evidence, error) { return jobs.Evidence{}, errors.New("node went away") }
@@ -291,6 +303,7 @@ func TestAnUnobservableOutcomeInterruptsTheJobAndIsNeverRetried(t *testing.T) {
 }
 
 func TestALostConnectionAfterDispatchIsSettledByEvidence(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.restartApproved()
 	a.dialer.as("supermgmt").down("fake.restart", smerr.New(smerr.CodeNodeUnreachable, "", "connection reset"))
@@ -303,6 +316,7 @@ func TestALostConnectionAfterDispatchIsSettledByEvidence(t *testing.T) {
 }
 
 func TestALostConnectionWaitsOutTheRemoteDeadlineBeforeGivingUp(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.restartApproved()
 	a.dialer.as("supermgmt").down("fake.restart", smerr.New(smerr.CodeNodeUnreachable, "", "connection reset"))
@@ -319,6 +333,7 @@ func TestALostConnectionWaitsOutTheRemoteDeadlineBeforeGivingUp(t *testing.T) {
 }
 
 func TestTheHandlerSendsNothingWhenPreflightFails(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	job := a.restartApproved()
 	a.adapter.preflightErr = smerr.FromReason(smerr.ReasonUnitNotEligible, "unit became writable by others")
@@ -332,6 +347,7 @@ func TestTheHandlerSendsNothingWhenPreflightFails(t *testing.T) {
 }
 
 func TestTheHandlerRechecksTheGrantAtExecution(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.restartApproved()
 	a.grantSetup("other.service") // setup re-run without nginx

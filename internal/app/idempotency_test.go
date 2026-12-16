@@ -41,6 +41,7 @@ func asReplay(t *testing.T, err error) *Replay {
 }
 
 func TestAReplayedRequestReturnsTheStoredBytesAndExecutesNothing(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	first, runs := f.keyed(f.alice, "key-1", "hash-a")
 	created, err := f.plans.Create(context.Background(), first, f.reboot())
@@ -62,6 +63,7 @@ func TestAReplayedRequestReturnsTheStoredBytesAndExecutesNothing(t *testing.T) {
 }
 
 func TestTheSameKeyWithADifferentRequestIsAMismatch(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	first, _ := f.keyed(f.alice, "key-1", "hash-a")
 	if _, err := f.plans.Create(context.Background(), first, f.reboot()); err != nil {
@@ -78,6 +80,7 @@ func TestTheSameKeyWithADifferentRequestIsAMismatch(t *testing.T) {
 }
 
 func TestKeysAreScopedToTheIdentity(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	alice, _ := f.keyed(f.alice, "shared", "hash-a")
 	bob, bobRuns := f.keyed(f.bob, "shared", "hash-a")
@@ -93,6 +96,7 @@ func TestKeysAreScopedToTheIdentity(t *testing.T) {
 }
 
 func TestARolledBackMutationLeavesNoRecord(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	bad := f.reboot()
 	bad.Action = "node.unknown"
@@ -110,6 +114,7 @@ func TestARolledBackMutationLeavesNoRecord(t *testing.T) {
 }
 
 func TestARefusalLeavesItsAuditEventButNoRecord(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	by, _ := f.keyed(f.dave, "key-1", "hash-a") // dave holds no role
 
@@ -128,6 +133,7 @@ func TestARefusalLeavesItsAuditEventButNoRecord(t *testing.T) {
 }
 
 func TestConcurrentDuplicatesExecuteOnce(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	const callers = 8
 	var executed atomic.Int32
@@ -158,6 +164,7 @@ func TestConcurrentDuplicatesExecuteOnce(t *testing.T) {
 }
 
 func TestAnExpiredRecordIsExecutedAgain(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	first, _ := f.keyed(f.alice, "key-1", "hash-a")
 	if _, err := f.plans.Create(context.Background(), first, f.reboot()); err != nil {
@@ -174,6 +181,7 @@ func TestAnExpiredRecordIsExecutedAgain(t *testing.T) {
 }
 
 func TestTheRecordPointsAtTheJobItCreated(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
 	if err != nil {
@@ -194,6 +202,7 @@ func TestTheRecordPointsAtTheJobItCreated(t *testing.T) {
 }
 
 func TestEventsCarryTheRequestSource(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	by, _ := f.keyed(f.alice, "key-1", "hash-a")
 	if _, err := f.plans.Create(context.Background(), by, f.reboot()); err != nil {

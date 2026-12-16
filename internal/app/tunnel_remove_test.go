@@ -94,6 +94,7 @@ func (ts *tunnelSetting) wantUntouched(base int, opsBefore int) {
 }
 
 func TestRemovingANodeWithATunnelTakesItsCloudflareObjectsDownBeforeRetiringIt(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	before, base, dialed := ts.instanceObjects(), len(ts.cf.Mutations()), len(ts.dialer.targets())
 
@@ -129,6 +130,7 @@ func TestRemovingANodeWithATunnelTakesItsCloudflareObjectsDownBeforeRetiringIt(t
 }
 
 func TestANodeRemovedWithItsTunnelCanBeSetUpAgainWithATunnelUnderTheSameName(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	ts.requestRemoval()
 	mustf(t, ts.attempt(), "removal")
@@ -162,6 +164,7 @@ func TestANodeRemovedWithItsTunnelCanBeSetUpAgainWithATunnelUnderTheSameName(t *
 }
 
 func TestRemovingANodeWithoutATunnelRetiresItWithoutTouchingCloudflare(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSettingWith(t, destructiveAdmins)
 
 	res, err := ts.inv.RemoveNode(context.Background(), ts.caller(ts.admin), ts.node.ID, ts.node.SpecRevision)
@@ -198,6 +201,7 @@ func TestRemovingANodeWithoutATunnelRetiresItWithoutTouchingCloudflare(t *testin
 }
 
 func TestARemovalThatTakesATunnelDownHoldsTheNodeAndTheCloudflareInstance(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	ts.requestRemoval()
 	if _, ok := ts.claim(); !ok {
@@ -215,6 +219,7 @@ func TestARemovalThatTakesATunnelDownHoldsTheNodeAndTheCloudflareInstance(t *tes
 }
 
 func TestRemovingANodeThatStillHasRoutesIsRefusedBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSettingOn(newRemovableTunnel(t))
 	rs.addRoute("app."+cffake.DefaultZone, 8080, "owners", database.NodeRouteActive)
 	base, ops := len(rs.cf.Mutations()), len(rs.operations())
@@ -229,6 +234,7 @@ func TestRemovingANodeThatStillHasRoutesIsRefusedBeforeAnythingChanges(t *testin
 }
 
 func TestARouteAdmittedWhileTheRemovalWaitedStopsItBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSettingOn(newRemovableTunnel(t))
 	base, ops := len(rs.cf.Mutations()), len(rs.operations())
 	rs.requestRemoval()
@@ -241,6 +247,7 @@ func TestARouteAdmittedWhileTheRemovalWaitedStopsItBeforeAnythingChanges(t *test
 }
 
 func TestARouteExposedWhileTheRemovalLooksUpTheZoneIsNeverStrandedByTheRemoval(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSettingOn(newRemovableTunnel(t))
 	rs.exec(`UPDATE environments SET risk_level = 'development'`) // an owners expose needs no approval there
 	rs.requestRemoval()
@@ -265,6 +272,7 @@ func TestARouteExposedWhileTheRemovalLooksUpTheZoneIsNeverStrandedByTheRemoval(t
 }
 
 func TestRemovingANodeWithATunnelIsRefusedWhenCloudflareCannotBeReached(t *testing.T) {
+	t.Parallel()
 	t.Run("without a cloudflare block the request is refused", func(t *testing.T) {
 		ts := newRemovableTunnel(t)
 		base, ops := len(ts.cf.Mutations()), len(ts.operations())
@@ -334,6 +342,7 @@ func (ts *tunnelSetting) inventoryOver(cfg Config) *Inventory {
 }
 
 func TestATunnelRecordedAfterTheRemovalWasRequestedMakesTheJobAskForANewRemoval(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSettingWith(t, destructiveAdmins)
 	job := ts.submitRemoval() // the node has no tunnel: the plan does not hold the Cloudflare lock
 	ts.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -356,6 +365,7 @@ func TestATunnelRecordedAfterTheRemovalWasRequestedMakesTheJobAskForANewRemoval(
 }
 
 func TestEveryFaultAfterEveryMutationOfATunnelNodeRemovalConverges(t *testing.T) {
+	t.Parallel()
 	clean := newRemovableTunnel(t)
 	base := len(clean.cf.Mutations())
 	clean.requestRemoval()
@@ -394,6 +404,7 @@ func TestEveryFaultAfterEveryMutationOfATunnelNodeRemovalConverges(t *testing.T)
 }
 
 func TestAFailedTeardownLeavesTheNodeManagedAndANewRemovalResumesIt(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	before := ts.instanceObjects()
 	ts.requestRemoval()
@@ -417,6 +428,7 @@ func TestAFailedTeardownLeavesTheNodeManagedAndANewRemovalResumesIt(t *testing.T
 }
 
 func TestADisableDoesNotResumeTheTeardownARefusedRemovalLeftBehind(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	before := ts.instanceObjects()
 	ts.requestRemoval()
@@ -448,6 +460,7 @@ func TestADisableDoesNotResumeTheTeardownARefusedRemovalLeftBehind(t *testing.T)
 }
 
 func TestRemovingANodeTakesOverAnUnfinishedEnableAndItsUnrecordedObjects(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSettingWith(t, destructiveAdmins)
 	ts.inject("crash", 2)
 	ts.plan()
@@ -475,6 +488,7 @@ func TestRemovingANodeTakesOverAnUnfinishedEnableAndItsUnrecordedObjects(t *test
 // the service on it. A removal takes that enable over and fails at the Access delete; the disable that
 // follows resumes the record the removal left and must still take the service off the node.
 func TestADisableAfterAFailedRemovalOfAnInstalledEnableStillRemovesTheNodeService(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	ts.planDisable()
 	mustf(t, ts.attempt(), "first disable")
@@ -527,6 +541,7 @@ func (ts *tunnelSetting) retireAsStaticNode() {
 }
 
 func TestARetiredNodeOfTheConfigurationFileCanBeRemovedAgainToTakeItsTunnelDown(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	before := ts.instanceObjects()
 	ts.retireAsStaticNode()
@@ -541,6 +556,7 @@ func TestARetiredNodeOfTheConfigurationFileCanBeRemovedAgainToTakeItsTunnelDown(
 }
 
 func TestANodeOfTheConfigurationFileWithoutATunnelCannotBeRemovedThroughTheAPI(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSettingWith(t, destructiveAdmins)
 	ts.retireAsStaticNode()
 
@@ -553,6 +569,7 @@ func TestANodeOfTheConfigurationFileWithoutATunnelCannotBeRemovedThroughTheAPI(t
 }
 
 func TestANodeThatLeftTheConfigurationFileWithATunnelIsRetiredWithAWarningThatPointsAtItsRemoval(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	ctx := context.Background()
@@ -584,6 +601,7 @@ func TestANodeThatLeftTheConfigurationFileWithATunnelIsRetiredWithAWarningThatPo
 }
 
 func TestANodeThatLeftTheConfigurationFileWithoutATunnelIsRetiredWithoutAWarning(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	providers := []config.Provider{fileNode("edge-1", "10.1.0.1")}
@@ -597,6 +615,7 @@ func TestANodeThatLeftTheConfigurationFileWithoutATunnelIsRetiredWithoutAWarning
 }
 
 func TestOnlyANodeThatRecordsObjectsOrAnUnfinishedOperationHasATunnelToTakeDown(t *testing.T) {
+	t.Parallel()
 	obj := database.TunnelObjects{TunnelID: "t"}
 	tests := []struct {
 		name string
@@ -632,6 +651,7 @@ func TestOnlyANodeThatRecordsObjectsOrAnUnfinishedOperationHasATunnelToTakeDown(
 }
 
 func TestTheServiceWiresTheTunnelEngineIntoTheRemovalOfATunnelNode(t *testing.T) {
+	t.Parallel()
 	ts := newRemovableTunnel(t)
 	before := ts.instanceObjects()
 	opts := ts.handler.tunnel.opts

@@ -144,6 +144,7 @@ func (ts *tunnelSetting) wantDisabled(before instanceObjects) {
 }
 
 func TestDisableReturnsTheNodeToTheDirectPathInTheOrderOfTheADR(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before, base, files := ts.instanceObjects(), len(ts.cf.Mutations()), len(ts.files)
 	known := ts.operations()[0].Objects
@@ -192,6 +193,7 @@ func TestDisableReturnsTheNodeToTheDirectPathInTheOrderOfTheADR(t *testing.T) {
 }
 
 func TestDisableOnlyRemovesWhatSetupInstalledOnTheNode(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.files["/etc/somebody/else.conf"] = "kept"
 	ts.planDisable()
@@ -209,6 +211,7 @@ func TestDisableOnlyRemovesWhatSetupInstalledOnTheNode(t *testing.T) {
 }
 
 func TestADirectPathThatCannotBeVerifiedChangesNothing(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		break_ func(ts *tunnelSetting)
@@ -254,6 +257,7 @@ func TestADirectPathThatCannotBeVerifiedChangesNothing(t *testing.T) {
 }
 
 func TestDisableDoesNotNeedTheCommandsSetupRuns(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.dialer.as("admin").reply("probe", strings.Replace(linuxProbe, "@@sudo\nyes", "@@sudo\nyes\nmissing=visudo\nmissing=useradd", 1))
 	ts.planDisable()
@@ -266,6 +270,7 @@ func TestDisableDoesNotNeedTheCommandsSetupRuns(t *testing.T) {
 }
 
 func TestEveryFaultAfterEveryMutationOfADisableConverges(t *testing.T) {
+	t.Parallel()
 	clean := newEnabledTunnel(t)
 	base := len(clean.cf.Mutations())
 	clean.planDisable()
@@ -304,6 +309,7 @@ func TestEveryFaultAfterEveryMutationOfADisableConverges(t *testing.T) {
 }
 
 func TestADisableRefusedByLeaseLossMakesNoFurtherMutation(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	base := len(ts.cf.Mutations())
 	ts.planDisable()
@@ -320,6 +326,7 @@ func TestADisableRefusedByLeaseLossMakesNoFurtherMutation(t *testing.T) {
 }
 
 func TestDisableTreatsAnObjectThatIsAlreadyGoneAsRemoved(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		vanish func(ts *tunnelSetting, objects database.TunnelObjects)
@@ -365,6 +372,7 @@ func (ts *tunnelSetting) zoneID() string {
 }
 
 func TestDisableLeavesAForeignRecordOnTheHostnameAlone(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	known := ts.operations()[0].Objects
 	mustf(t, ts.chaos.CloudflareAPI.DeleteDNSRecord(context.Background(), ts.zoneID(), known.DNSRecordID), "delete ours")
@@ -379,6 +387,7 @@ func TestDisableLeavesAForeignRecordOnTheHostnameAlone(t *testing.T) {
 }
 
 func TestDisableOfANodeWithoutATunnelIsRefusedBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.planDisable()
 
@@ -397,6 +406,7 @@ func TestDisableOfANodeWithoutATunnelIsRefusedBeforeAnythingChanges(t *testing.T
 }
 
 func TestADisablePlanIsHighRiskNeedsApprovalAndIsRefusedWithoutAConnection(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	created, err := ts.plans.Create(context.Background(), ts.caller(ts.admin), PlanRequest{Action: policy.ActionNodeTunnelDisable, Target: ts.nodeRef()})
 	mustf(t, err, "Create")
@@ -420,6 +430,7 @@ func TestADisablePlanIsHighRiskNeedsApprovalAndIsRefusedWithoutAConnection(t *te
 }
 
 func TestADisableHoldsTheNodeExclusively(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.planDisable()
 	if _, ok := ts.claim(); !ok {
@@ -434,6 +445,7 @@ func TestADisableHoldsTheNodeExclusively(t *testing.T) {
 // A disable that removed the node service and was then refused by Cloudflare finishes its teardown on retry
 // without the node: the service is already off it.
 func TestADisableRetriedAfterTheServiceWentOffFinishesTheTeardownWithTheNodeUnreachable(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.planDisable()
 	ts.arm("refused before", 3)

@@ -91,6 +91,7 @@ func exists(path string) bool {
 }
 
 func TestInstanceAudit_FirstStartRecordsOnlyTheSetting(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	w.start("v0.5.0")
 
@@ -103,6 +104,7 @@ func TestInstanceAudit_FirstStartRecordsOnlyTheSetting(t *testing.T) {
 }
 
 func TestInstanceAudit_VersionTransitionDirections(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, from, to, commitFrom, commitTo, direction string
 	}{
@@ -138,6 +140,7 @@ func TestInstanceAudit_VersionTransitionDirections(t *testing.T) {
 }
 
 func TestInstanceAudit_RestartOfTheSameBuildRecordsNothing(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	w.start("v0.5.0")
 	w.start("v0.5.0")
@@ -148,6 +151,7 @@ func TestInstanceAudit_RestartOfTheSameBuildRecordsNothing(t *testing.T) {
 }
 
 func TestInstanceAudit_ImportsPendingOnce(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	path := w.leavePending(pendingAuditID, pendingAuditJSON(pendingAuditID))
 
@@ -171,6 +175,7 @@ func TestInstanceAudit_ImportsPendingOnce(t *testing.T) {
 }
 
 func TestInstanceAudit_CrashBetweenInsertAndDeleteDoesNotDuplicate(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	path := w.leavePending(pendingAuditID, pendingAuditJSON(pendingAuditID))
 	w.start("v0.5.0")
@@ -187,6 +192,7 @@ func TestInstanceAudit_CrashBetweenInsertAndDeleteDoesNotDuplicate(t *testing.T)
 }
 
 func TestInstanceAudit_MalformedRecordIsKeptLoggedAndStartContinues(t *testing.T) {
+	t.Parallel()
 	for name, content := range map[string]string{
 		"not json":        "{",
 		"wrong action":    strings.Replace(pendingAuditJSON(pendingAuditID), "downgrade_authorized", "something_else", 1),
@@ -215,6 +221,7 @@ func TestInstanceAudit_MalformedRecordIsKeptLoggedAndStartContinues(t *testing.T
 }
 
 func TestInstanceAudit_ASymlinkRecordIsNotFollowed(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	target := filepath.Join(t.TempDir(), "elsewhere.json")
 	if err := os.WriteFile(target, []byte(pendingAuditJSON(pendingAuditID)), 0o600); err != nil {
@@ -236,11 +243,13 @@ func TestInstanceAudit_ASymlinkRecordIsNotFollowed(t *testing.T) {
 }
 
 func TestInstanceAudit_NoPendingDirectoryIsFine(t *testing.T) {
+	t.Parallel()
 	w := newInstanceAuditWorld(t)
 	w.start("v0.5.0")
 }
 
 func TestDecodePendingAudit_AcceptsTheInstallerRecord(t *testing.T) {
+	t.Parallel()
 	p, err := DecodePendingAudit([]byte(pendingAuditJSON(pendingAuditID)))
 	if err != nil {
 		t.Fatal(err)

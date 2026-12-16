@@ -131,6 +131,7 @@ func newAppsFixture(t *testing.T) *appsFixture {
 func (f *appsFixture) nodeID() domain.ID { return f.fixture.node.ID }
 
 func TestAProjectIsAnAppAndWhatIsOutsideOneIsAnotherService(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 
 	got, err := f.inv.NodeApps(context.Background(), f.caller(f.alice), f.nodeID(), wire.AppsQuery{})
@@ -153,6 +154,7 @@ func TestAProjectIsAnAppAndWhatIsOutsideOneIsAnotherService(t *testing.T) {
 }
 
 func TestListingAppsOfAllNodesReadsEachNodeTheCallerMayRead(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 
 	got, err := f.inv.Apps(context.Background(), f.caller(f.alice), wire.AppsQuery{})
@@ -164,6 +166,7 @@ func TestListingAppsOfAllNodesReadsEachNodeTheCallerMayRead(t *testing.T) {
 }
 
 func TestAnAppIsDegradedByAnUnhealthyComponentAndShowsRestartsUseAndTime(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 
 	got, err := f.inv.NodeApps(context.Background(), f.caller(f.alice), f.nodeID(), wire.AppsQuery{Stats: true})
@@ -182,6 +185,7 @@ func TestAnAppIsDegradedByAnUnhealthyComponentAndShowsRestartsUseAndTime(t *test
 }
 
 func TestAnAppWhoseComponentsAllRunIsRunning(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.inspect_all", strings.Replace(inspectOf(defaultWebEnv), `"Health":{"Status":"unhealthy"}`, `"Health":{"Status":"healthy"}`, 1))
 
@@ -193,6 +197,7 @@ func TestAnAppWhoseComponentsAllRunIsRunning(t *testing.T) {
 }
 
 func TestTheConfigurationOfAnAppIsRedactedForEveryReader(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	for _, raw := range []bool{false, true} {
 		f.inv.redactLogs = !raw // the switch of command output does not reach configuration
@@ -229,6 +234,7 @@ func TestTheConfigurationOfAnAppIsRedactedForEveryReader(t *testing.T) {
 }
 
 func TestAnUnreachableNodeShowsTheLastDiscoveryStaleWithItsTime(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.down("docker.inspect_all", errors.New("connection refused")).down("docker.logs", errors.New("connection refused"))
 
@@ -247,6 +253,7 @@ func TestAnUnreachableNodeShowsTheLastDiscoveryStaleWithItsTime(t *testing.T) {
 }
 
 func TestWhenDockerIsNotAccessibleTheNodeNamesTheCommandAndNothingIsDialed(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
 		return database.SetNodeCapability(ctx, tx, f.nodeID(), database.NodeCapability{Capability: "docker.read", Available: false, CheckedAt: f.clock.Now()})
@@ -268,6 +275,7 @@ func TestWhenDockerIsNotAccessibleTheNodeNamesTheCommandAndNothingIsDialed(t *te
 }
 
 func TestReadingAppsNeedsServiceReadOnTheNodeNotNodeRead(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	ctx, by := context.Background(), f.caller(f.nodeOne)
 
@@ -293,6 +301,7 @@ func TestReadingAppsNeedsServiceReadOnTheNodeNotNodeRead(t *testing.T) {
 }
 
 func TestErrorCountsAndLogsNeedServiceLogsAndAreAbsentNotZeroWithout(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(1, "ok")+"\n"+stamped(2, "ERROR boom")+"\n"+stamped(3, "panic: x")+"\n"+stamped(4, "terrorism is not what it seems")+"\n")
 	ctx := context.Background()
@@ -318,6 +327,7 @@ func TestErrorCountsAndLogsNeedServiceLogsAndAreAbsentNotZeroWithout(t *testing.
 }
 
 func TestTheProjectIsValidatedBeforeAnythingUsesIt(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	for _, project := range []string{"", "Shop", "../etc", "shop;id", "-shop", "sh op", strings.Repeat("a", 129), "shop\n"} {
 		by, id := f.caller(f.alice), f.nodeID()
@@ -336,6 +346,7 @@ func TestTheProjectIsValidatedBeforeAnythingUsesIt(t *testing.T) {
 }
 
 func TestAnUnknownAppOrComponentIsNotFound(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	ctx, by, id := context.Background(), f.caller(f.alice), f.nodeID()
 
@@ -349,6 +360,7 @@ func TestAnUnknownAppOrComponentIsNotFound(t *testing.T) {
 }
 
 func TestAppStatsAreSampledPerComponentAndStoredNowhere(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	observations := func() int {
 		var n int
@@ -376,6 +388,7 @@ func TestAppStatsAreSampledPerComponentAndStoredNowhere(t *testing.T) {
 }
 
 func TestCallersWhoAskTogetherShareOneSampleOfTheNode(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	release, started := make(chan struct{}), make(chan struct{}, 4)
 	f.node.on("docker.stats", func(templates.Command) (transport.Result, error) {
@@ -409,6 +422,7 @@ func TestCallersWhoAskTogetherShareOneSampleOfTheNode(t *testing.T) {
 }
 
 func TestRecentLogsAreScrubbedWhateverTheInstanceKeepsRaw(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.inv.redactLogs = false
 	f.node.reply("docker.logs", stamped(1, "login password=hunter2 ok")+"\n"+stamped(2, "Authorization: Bearer abc.def.ghi")+"\n")
@@ -439,6 +453,7 @@ func (f *appsFixture) follow(cursor string) (wire.AppLogs, error) {
 }
 
 func TestFollowDeliversOnlyWhatIsNewAndReadsTheOverlapAgain(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(1, "one")+"\n"+stamped(2, "two")+"\n")
 	first, err := f.inv.AppLogs(context.Background(), f.caller(f.alice), f.nodeID(), "shop", wire.AppLogQuery{Component: "web"})
@@ -462,6 +477,7 @@ func TestFollowDeliversOnlyWhatIsNewAndReadsTheOverlapAgain(t *testing.T) {
 }
 
 func TestAPEMBlockSplitAcrossTwoPollsIsRedactedWhole(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(0, "starting")+"\n"+stamped(1, "-----BEGIN OPENSSH PRIVATE KEY-----")+"\n"+stamped(2, "b3BlbnNzaC1rZXktdjEAAAAA")+"\n")
 	first, err := f.inv.AppLogs(context.Background(), f.caller(f.alice), f.nodeID(), "shop", wire.AppLogQuery{Component: "web"})
@@ -484,6 +500,7 @@ func TestAPEMBlockSplitAcrossTwoPollsIsRedactedWhole(t *testing.T) {
 }
 
 func TestFollowReportsAGapWhenTheLinesTheCursorStoodOnAreGone(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(1, "one")+"\n"+stamped(2, "two")+"\n")
 	first, err := f.inv.AppLogs(context.Background(), f.caller(f.alice), f.nodeID(), "shop", wire.AppLogQuery{Component: "web"})
@@ -499,6 +516,7 @@ func TestFollowReportsAGapWhenTheLinesTheCursorStoodOnAreGone(t *testing.T) {
 }
 
 func TestFollowReportsAGapWhenTheNodeCutsTheOutput(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(1, "one")+"\n")
 	first, err := f.inv.AppLogs(context.Background(), f.caller(f.alice), f.nodeID(), "shop", wire.AppLogQuery{Component: "web"})
@@ -515,6 +533,7 @@ func TestFollowReportsAGapWhenTheNodeCutsTheOutput(t *testing.T) {
 }
 
 func TestACursorTheDaemonDidNotIssueIsNoCursorAndReportsAGap(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := []string{stamped(1, "one"), stamped(2, "two")}
 	f.writeLog(webID, &held)
@@ -535,6 +554,7 @@ func TestACursorTheDaemonDidNotIssueIsNoCursorAndReportsAGap(t *testing.T) {
 }
 
 func TestACursorOfAnEarlierDaemonRunIsStale(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := []string{stamped(1, "one")}
 	f.writeLog(webID, &held)
@@ -555,6 +575,7 @@ func TestACursorOfAnEarlierDaemonRunIsStale(t *testing.T) {
 }
 
 func TestSearchRunsAfterScrubbingOnABoundedWindowAndNeverSendsTheTerm(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.logs", stamped(1, "connect timeout to db")+"\n"+stamped(2, "password=hunter2 retry")+"\n"+stamped(3, "Timeout again")+"\n"+stamped(4, "fine")+"\n")
 	ctx, by, id := context.Background(), f.caller(f.alice), f.nodeID()
@@ -585,6 +606,7 @@ func TestSearchRunsAfterScrubbingOnABoundedWindowAndNeverSendsTheTerm(t *testing
 }
 
 func TestSearchTermsMustBeSingleLines(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	for _, term := range []string{"a\nb", "a\x1b[31m"} {
 		_, err := f.inv.AppLogs(context.Background(), f.caller(f.alice), f.nodeID(), "shop", wire.AppLogQuery{Component: "web", Search: term})
@@ -595,6 +617,7 @@ func TestSearchTermsMustBeSingleLines(t *testing.T) {
 }
 
 func TestScrubLinesKeepsLinesApartAndSaysWhereEachStarted(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{"a", "b password=x", "c"})
 
 	if len(got) != 3 || got[1].raw != 1 || got[1].text != "b password=[REDACTED]" || got[2].text != "c" {

@@ -10,6 +10,7 @@ import (
 )
 
 func TestValidateImportAppSecretValues(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		secret string
@@ -44,6 +45,7 @@ func TestValidateImportAppSecretValues(t *testing.T) {
 }
 
 func TestImportSecretRefusesAppSecretWithLineBreakBeforeStagingAnything(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 
 	_, err := k.km.ImportSecret(context.Background(), k.caller(k.admin), wire.ImportSecretRequest{Name: "apps/web/token", Value: "a\nb"})
@@ -57,6 +59,7 @@ func TestImportSecretRefusesAppSecretWithLineBreakBeforeStagingAnything(t *testi
 }
 
 func TestImportSecretAcceptsAppSecretOnOneLine(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 
 	res, err := k.km.ImportSecret(context.Background(), k.caller(k.admin), wire.ImportSecretRequest{Name: "apps/web/token", Value: "s3cr3t value"})

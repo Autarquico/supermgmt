@@ -88,6 +88,7 @@ func migratedTemplate(t *testing.T, at time.Time) string {
 }
 
 func TestFixtureStartsFromMigratedCopy(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	latest, err := database.LatestSchemaVersion()
 	if err != nil {

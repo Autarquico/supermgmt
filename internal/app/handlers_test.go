@@ -25,6 +25,7 @@ func (n *nodeFixture) handlers(t *testing.T, systemd, docker *fakeAdapter) *Hand
 }
 
 func TestTheHandlerTableCoversEveryJobTypeM1Adds(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	table := n.handlers(t, newFakeAdapter(domain.RuntimeSystemd), newFakeAdapter(domain.RuntimeDocker)).Map()
@@ -46,6 +47,7 @@ func TestTheHandlerTableCoversEveryJobTypeM1Adds(t *testing.T) {
 }
 
 func TestNewHandlersRequiresItsCollaborators(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	good := HandlersOptions{
 		Store: n.store, Inventory: n.inv, Prober: n.probe, Identity: func(context.Context) (secrets.Identity, error) { return secrets.Identity{}, nil },
@@ -80,6 +82,7 @@ func (n *nodeFixture) engine(t *testing.T, h *Handlers, router *EvidenceRouter) 
 }
 
 func TestTheEngineRunsAProbeJobEndToEnd(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	h := p.handlers(t, p.systemd, p.docker)
 	stop := p.engine(t, h, nil)
@@ -98,6 +101,7 @@ func TestTheEngineRunsAProbeJobEndToEnd(t *testing.T) {
 }
 
 func TestTheEngineRunsAServiceRestartEndToEnd(t *testing.T) {
+	t.Parallel()
 	a := newAction(t)
 	a.adapter.observe = func(int) (jobs.Evidence, error) { return complete(jobs.ClassComplete), nil }
 	router, err := NewEvidenceRouter(a.cfg, a.conn, fakeAdapters(a.adapter, newFakeAdapter(domain.RuntimeDocker)))
@@ -119,6 +123,7 @@ func (a *action) handlersWith(t *testing.T) *Handlers {
 }
 
 func TestTheEngineAppliesAnApprovedNodeAdd(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	res, err := n.inv.AddSSHNode(context.Background(), n.caller(n.admin), n.addRequest("web-9", "prod"))
 	mustf(t, err, "AddSSHNode")

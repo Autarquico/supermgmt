@@ -40,6 +40,7 @@ func (f *appsFixture) scaled() {
 }
 
 func TestTheReplicasOfAScaledServiceAreSeparateComponentsInDetailsLogsStatsAndErrors(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.scaled()
 	one := []string{stamped(1, "ERROR from one"), stamped(2, "fine")}
@@ -91,6 +92,7 @@ func TestTheReplicasOfAScaledServiceAreSeparateComponentsInDetailsLogsStatsAndEr
 }
 
 func TestANodeWithNoComposeProjectAnswersAnEmptyListNotNull(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.node.reply("docker.inspect_all", "[]")
 
@@ -102,6 +104,7 @@ func TestANodeWithNoComposeProjectAnswersAnEmptyListNotNull(t *testing.T) {
 }
 
 func TestTheAnswerForOneAppCarriesWhyItCouldNotBeReadLive(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	ctx, by := context.Background(), f.caller(f.alice)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -132,6 +135,7 @@ func TestTheAnswerForOneAppCarriesWhyItCouldNotBeReadLive(t *testing.T) {
 }
 
 func TestANodeThatGoesSilentIsShownStaleWithinTheBudgetWhileTheCallerWaits(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
@@ -165,6 +169,7 @@ func TestANodeThatGoesSilentIsShownStaleWithinTheBudgetWhileTheCallerWaits(t *te
 }
 
 func TestEachNodeGetsTheBudgetOfItsRoundSoManyNodesFitTheCallersTimeout(t *testing.T) {
+	t.Parallel()
 	if got := nodeBudget(1); got != appsBudget {
 		t.Errorf("one node: %v", got)
 	}
@@ -206,6 +211,7 @@ func (f *appsFixture) panelNamesAnswer(t *testing.T) []string {
 }
 
 func TestAGoneRowOfAnOldContainerDoesNotRenameTheLiveOne(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
 		rows, err := database.ListServices(ctx, tx, f.nodeID())
@@ -244,6 +250,7 @@ func TestAGoneRowOfAnOldContainerDoesNotRenameTheLiveOne(t *testing.T) {
 }
 
 func TestAScaleDownBeforeTheNextDiscoveryStillAnswersForTheNameThePanelOffers(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	f.scaled()
 	f.node.reply("docker.inspect_all", inspectOf(defaultWebEnv)) // web-2 is gone from the node; both rows still run
@@ -260,6 +267,7 @@ func TestAScaleDownBeforeTheNextDiscoveryStillAnswersForTheNameThePanelOffers(t 
 }
 
 func TestAppStatsOfAProjectThatDoesNotExistIsNotFound(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	_, err := f.inv.AppStats(context.Background(), f.caller(f.alice), f.nodeID(), "nosuch")
 	if smerr.CodeOf(err) != smerr.CodeNotFound {

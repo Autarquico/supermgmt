@@ -10,6 +10,7 @@ import (
 )
 
 func TestListKeysShowsTheActiveAndTheLoadedKeysWithTheirCreationTime(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	first, _ := k.keys.Active()
@@ -45,6 +46,7 @@ func TestListKeysShowsTheActiveAndTheLoadedKeysWithTheirCreationTime(t *testing.
 }
 
 func TestListKeysIsAConfigReadAndAuditsARefusal(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 
 	_, err := k.km.ListKeys(context.Background(), k.caller(k.dave))

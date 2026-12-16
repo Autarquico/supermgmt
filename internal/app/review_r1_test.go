@@ -14,6 +14,7 @@ import (
 )
 
 func TestSystemActorIsLimitedToItsAllowlistAndNeverArrivesAsARequest(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	var system domain.ID
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -37,6 +38,7 @@ func TestSystemActorIsLimitedToItsAllowlistAndNeverArrivesAsARequest(t *testing.
 }
 
 func TestPlanActorMismatchIsAuditedAsADenial(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
 	if err != nil {
@@ -53,6 +55,7 @@ func TestPlanActorMismatchIsAuditedAsADenial(t *testing.T) {
 }
 
 func TestAnUnauthorizedApproverCannotExpireAPlan(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.clock.Advance(24 * time.Hour)
@@ -66,6 +69,7 @@ func TestAnUnauthorizedApproverCannotExpireAPlan(t *testing.T) {
 }
 
 func TestApprovalIsRecordedEvenIfTheRequesterIsNowDeniedAndTheJobStaysAwaiting(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -87,6 +91,7 @@ func TestApprovalIsRecordedEvenIfTheRequesterIsNowDeniedAndTheJobStaysAwaiting(t
 }
 
 func TestServiceLocksUseTheComposeProjectWhenRecordedAndFailTypedWhenUnlockable(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	set := func(kind string, metadata string) {
 		f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -111,6 +116,7 @@ func TestServiceLocksUseTheComposeProjectWhenRecordedAndFailTypedWhenUnlockable(
 }
 
 func TestUnlockableServiceIsRefusedAtPlanCreation(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE services SET kind = 'container', metadata_json = '{}' WHERE id = ?`, f.service.ID)
@@ -125,6 +131,7 @@ func TestUnlockableServiceIsRefusedAtPlanCreation(t *testing.T) {
 }
 
 func TestCredentialStoreOutageIsMarkedAsInfrastructureSoTheJobStaysQueued(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.approveToQuorum(sub.Job)

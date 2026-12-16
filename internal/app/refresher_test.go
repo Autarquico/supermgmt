@@ -34,6 +34,7 @@ func (p *probing) refresher(t *testing.T, tweak ...func(*RefresherOptions)) *Ref
 func (p *probing) probesOf() int { return p.dialer.as("admin").count("probe") }
 
 func TestTheRefresherProbesEveryNodeOnItsFirstPassAndThenOnSchedule(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	r := p.refresher(t)
 	ctx := context.Background()
@@ -63,6 +64,7 @@ func TestTheRefresherProbesEveryNodeOnItsFirstPassAndThenOnSchedule(t *testing.T
 }
 
 func TestNodesInFocusAreRefreshedAtTheFocusedInterval(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	focus := NewFocus(p.clock, time.Minute)
 	r := p.refresher(t, func(o *RefresherOptions) { o.Focus = focus })
@@ -86,6 +88,7 @@ func TestNodesInFocusAreRefreshedAtTheFocusedInterval(t *testing.T) {
 }
 
 func TestARetiredNodeIsNotRefreshed(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	p.inTx(func(ctx context.Context, tx *database.Tx) error {
 		node, _ := database.GetNode(ctx, tx, p.node.ID)
@@ -117,6 +120,7 @@ func hung(t *testing.T) (node *fakeNode, release func(), started *atomic.Int32) 
 }
 
 func TestAHungNodeDoesNotDelayTheOthersOrStackUpProbes(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	slow, release, started := hung(t)
 	p.dialer.route(p.node.ID, slow)
@@ -142,6 +146,7 @@ func TestAHungNodeDoesNotDelayTheOthersOrStackUpProbes(t *testing.T) {
 }
 
 func TestTheRefresherBoundsTheProbesInFlight(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	staging := p.withStaging()
 	var running, peak atomic.Int32
@@ -174,6 +179,7 @@ func TestTheRefresherBoundsTheProbesInFlight(t *testing.T) {
 }
 
 func TestRunStopsWhenItsContextEndsAndWaitsForProbes(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	r := p.refresher(t, func(o *RefresherOptions) { o.Tick = time.Millisecond })
 	ctx, cancel := context.WithCancel(context.Background())
@@ -194,6 +200,7 @@ func TestRunStopsWhenItsContextEndsAndWaitsForProbes(t *testing.T) {
 }
 
 func TestFocusLeasesExpire(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	focus := NewFocus(p.clock, 10*time.Second)
 
@@ -214,6 +221,7 @@ func TestFocusLeasesExpire(t *testing.T) {
 }
 
 func TestTheRefresherNeverDialsADiscoveredGuestThatHasNoSSHEndpoint(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	var guest domain.ID
 	p.inTx(func(ctx context.Context, tx *database.Tx) error {

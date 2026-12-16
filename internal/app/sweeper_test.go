@@ -18,6 +18,7 @@ func (f *fixture) sweeper(t *testing.T) *Sweeper {
 }
 
 func TestSweepFailsJobsWhosePlanExpiredWhileWaitingForApproval(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.clock.Advance(defaultPlanTTL + time.Minute)
@@ -31,6 +32,7 @@ func TestSweepFailsJobsWhosePlanExpiredWhileWaitingForApproval(t *testing.T) {
 }
 
 func TestSweepDropsExpiredIdempotencyRecordsOnly(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	old, _ := f.keyed(f.alice, "old", "h1")
 	_, err := f.plans.Create(context.Background(), old, f.reboot())
@@ -70,6 +72,7 @@ func (f *fixture) observationCount(kind string) int {
 }
 
 func TestSweepPrunesOldObservationsButAlwaysKeepsTheLatestOfEachKind(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	now := f.clock.Now()
 	f.observe("metrics", now.Add(-72*time.Hour))
@@ -89,6 +92,7 @@ func TestSweepPrunesOldObservationsButAlwaysKeepsTheLatestOfEachKind(t *testing.
 }
 
 func TestSweepKeepsRecentObservations(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	now := f.clock.Now()
 	f.observe("metrics", now.Add(-3*time.Hour))
@@ -103,6 +107,7 @@ func TestSweepKeepsRecentObservations(t *testing.T) {
 }
 
 func TestRunSweepsRightAwayAndStopsWithItsContext(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.clock.Advance(defaultPlanTTL + time.Minute)
@@ -121,6 +126,7 @@ func TestRunSweepsRightAwayAndStopsWithItsContext(t *testing.T) {
 }
 
 func TestBusyIsTrueWhileAnyJobIsNotTerminal(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	activity, err := NewActivity(f.cfg, f.store)
 	mustf(t, err, "NewActivity")
@@ -153,6 +159,7 @@ func TestBusyIsTrueWhileAnyJobIsNotTerminal(t *testing.T) {
 }
 
 func TestAnInterruptedJobKeepsTheDaemonAlive(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	activity, _ := NewActivity(f.cfg, f.store)
 	f.interrupted()

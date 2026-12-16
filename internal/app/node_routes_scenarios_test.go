@@ -16,6 +16,7 @@ const apiHost = "api.example.test"
 // Two route jobs and a node setup are all ingress writers: the lock planner lets one run at a time, and the
 // last one still sees the rules of the others.
 func TestTwoExposesRacingASetupLeaveTheSSHRuleAndBothRoutes(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	first := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	second := rs.addRoute(apiHost, 8081, "public", database.NodeRouteProvisioning)

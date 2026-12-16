@@ -21,6 +21,7 @@ import (
 )
 
 func TestTunnelSetupProvisionsEverythingProvesTheTunnelAndOnlyThenSwitches(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 
@@ -69,6 +70,7 @@ func TestTunnelSetupProvisionsEverythingProvesTheTunnelAndOnlyThenSwitches(t *te
 }
 
 func TestATunnelSetupOfANodeMissingACommandCreatesNothingInCloudflare(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.dialer.as("admin").reply("probe", strings.Replace(linuxProbe, "@@sudo\nyes", "@@sudo\nyes\nmissing=visudo", 1))
 	ts.plan()
@@ -87,6 +89,7 @@ func TestATunnelSetupOfANodeMissingACommandCreatesNothingInCloudflare(t *testing
 }
 
 func TestTheTunnelPathIsVerifiedOverAFreshCloudflareConnectionWithThePinnedKey(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 
@@ -116,6 +119,7 @@ func TestTheTunnelPathIsVerifiedOverAFreshCloudflareConnectionWithThePinnedKey(t
 }
 
 func TestAFailedTunnelVerificationLeavesTheNodeDirectAndTheOperationResumable(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.dialer.mu.Lock()
 	delete(ts.dialer.tunnel, "supermgmt") // Access denies the service token: nothing answers
@@ -149,6 +153,7 @@ func TestAFailedTunnelVerificationLeavesTheNodeDirectAndTheOperationResumable(t 
 }
 
 func TestADedicatedAccountThatFailsOverTheTunnelKeepsTheTransportDirect(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.dialer.through("supermgmt").reply("setup.verify_id", "someone-else\n")
 	ts.plan()
@@ -164,6 +169,7 @@ func TestADedicatedAccountThatFailsOverTheTunnelKeepsTheTransportDirect(t *testi
 }
 
 func TestEveryFaultAfterEveryMutationConvergesWithEachObjectOnce(t *testing.T) {
+	t.Parallel()
 	clean := newTunnelSetting(t)
 	clean.plan()
 	mustf(t, clean.attempt(), "clean run")
@@ -220,6 +226,7 @@ func (ts *tunnelSetting) inject(mode string, k int) {
 }
 
 func TestAWorkerThatLostItsLeaseMakesNoFurtherMutation(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.inject("lease loss", 3)
 	ts.plan()
@@ -238,6 +245,7 @@ func TestAWorkerThatLostItsLeaseMakesNoFurtherMutation(t *testing.T) {
 }
 
 func TestALostAnswerWhoseObjectIsNotVisibleYetIsFoundOnTheSecondLookup(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t, cffake.WithPropagationDelay(1))
 	ts.cf.Plan(func(m cffake.Mutation) cffake.Fault {
 		if m.Op == cffake.OpTunnelCreate {
@@ -253,6 +261,7 @@ func TestALostAnswerWhoseObjectIsNotVisibleYetIsFoundOnTheSecondLookup(t *testin
 }
 
 func TestARerunReusesTheRecordedObjectsAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 	mustf(t, ts.attempt(), "first run")
@@ -275,6 +284,7 @@ func TestARerunReusesTheRecordedObjectsAndChangesNothing(t *testing.T) {
 }
 
 func TestAnObjectWithTheExpectedNameButAnotherOwnerIsAConflictNeverAdopted(t *testing.T) {
+	t.Parallel()
 	ids := func(ts *tunnelSetting) (instance, node string) {
 		inst, err := database.GetInstance(context.Background(), ts.db.Reader())
 		mustf(t, err, "GetInstance")
@@ -335,6 +345,7 @@ func TestAnObjectWithTheExpectedNameButAnotherOwnerIsAConflictNeverAdopted(t *te
 }
 
 func TestTheDNSRecordIsNeverCreatedBeforeTheAccessApplication(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 	mustf(t, ts.attempt(), "tunnel setup")
@@ -362,6 +373,7 @@ func indexOf(ops []cffake.Op, op cffake.Op) int {
 }
 
 func TestAnOrphanedServiceTokenIsDeletedAndReplaced(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	inst, err := database.GetInstance(context.Background(), ts.db.Reader())
 	mustf(t, err, "GetInstance")
@@ -380,6 +392,7 @@ func TestAnOrphanedServiceTokenIsDeletedAndReplaced(t *testing.T) {
 }
 
 func TestARecordedTokenWhoseSecretIsMissingIsReplaced(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 	mustf(t, ts.attempt(), "first run")
@@ -416,6 +429,7 @@ func serviceToken(ts *tunnelSetting) cffake.Policy {
 }
 
 func TestTunnelIsRefusedWithoutACloudflareConnection(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	params := defaultSetup()
 	params["tunnel"] = "true"
@@ -451,6 +465,7 @@ func (s *setting) leaseFor(t *testing.T, params map[string]any) jobs.Lease {
 }
 
 func TestTunnelIsRefusedForANodeThatIsNotAnSSHNode(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.inTx(func(ctx context.Context, tx *database.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE nodes SET kind = 'vm' WHERE id = ?`, ts.node.ID)
@@ -470,6 +485,7 @@ func TestTunnelIsRefusedForANodeThatIsNotAnSSHNode(t *testing.T) {
 }
 
 func TestTheTunnelParameterIsClosed(t *testing.T) {
+	t.Parallel()
 	for _, value := range []any{"yes", "TRUE", true, 1} {
 		params := defaultSetup()
 		params["tunnel"] = value
@@ -489,6 +505,7 @@ func TestTheTunnelParameterIsClosed(t *testing.T) {
 }
 
 func TestSetupWithoutTunnelNeverCallsCloudflare(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.setupPlan(defaultSetup())
 
@@ -506,6 +523,7 @@ func TestSetupWithoutTunnelNeverCallsCloudflare(t *testing.T) {
 }
 
 func TestTunnelSetupHoldsTheInstanceWideCloudflareLock(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	job := ts.plan()
 
@@ -531,6 +549,7 @@ func TestTunnelSetupHoldsTheInstanceWideCloudflareLock(t *testing.T) {
 }
 
 func TestNoCredentialLeaksIntoPlansPayloadsEventsErrorsOrCommands(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.dialer.mu.Lock()
 	delete(ts.dialer.tunnel, "supermgmt") // a failure first: errors are scanned too

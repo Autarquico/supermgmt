@@ -505,6 +505,7 @@ func TestATunnelPlanForANodeWhoseNameIsNoDNSLabelIsRefusedBeforeApproval(t *test
 // A setup without the tunnel on a tunnelled node would rewrite its setup record
 // without the tunnel while the node is still dialled through it: refused.
 func TestASetupWithoutTheTunnelOnATunnelledNodeIsRefused(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := len(ts.cf.Mutations())
 

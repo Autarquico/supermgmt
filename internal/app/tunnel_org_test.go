@@ -9,6 +9,7 @@ import (
 
 // A new fake organisation has the Cloudflare login and no One-time PIN, as an account created after June 2026.
 func TestATunnelSetupOnANewOrganisationWithoutIdentityProvidersFailsBeforeCreatingTheAccessApplication(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.handler.tunnel.opts.Config.AccessIdentityProviders = nil
 	ts.plan()

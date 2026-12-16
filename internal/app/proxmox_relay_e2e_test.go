@@ -199,6 +199,7 @@ func newSSHViaNodeRig(t *testing.T, tweakMeta func(*runtimes.ProxmoxMeta)) *sshV
 }
 
 func TestViaNodeSyncAndPowerRideTheSSHSessionAndNothingElse(t *testing.T) {
+	t.Parallel()
 	r := newSSHViaNodeRig(t, nil)
 	ctx := context.Background()
 	p := r.provider()
@@ -248,6 +249,7 @@ func TestViaNodeSyncAndPowerRideTheSSHSessionAndNothingElse(t *testing.T) {
 }
 
 func TestViaNodeSecretNeverReachesTheNodeTheAuditTrailOrTheRecordedState(t *testing.T) {
+	t.Parallel()
 	r := newSSHViaNodeRig(t, nil)
 	ctx := context.Background()
 	p := r.provider()
@@ -272,6 +274,7 @@ func TestViaNodeSecretNeverReachesTheNodeTheAuditTrailOrTheRecordedState(t *test
 }
 
 func TestViaNodeSyncFailsOnATLSMismatchAndSendsNoRequestWithTheToken(t *testing.T) {
+	t.Parallel()
 	for name, tweak := range map[string]func(*runtimes.ProxmoxMeta){
 		"a certificate that does not chain to the recorded CA": func(px *runtimes.ProxmoxMeta) {
 			px.CAPEM = string(pvefake.New(t).CAPEM())
@@ -305,6 +308,7 @@ func TestViaNodeSyncFailsOnATLSMismatchAndSendsNoRequestWithTheToken(t *testing.
 }
 
 func TestViaNodeClientIsReplacedWhenTheNodeIsRepinnedOrSwitchesTransport(t *testing.T) {
+	t.Parallel()
 	changes := map[string]func(*domain.Node){
 		"repin": func(n *domain.Node) { n.Endpoint.HostPublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOtherKey" },
 		"transport switch": func(n *domain.Node) {

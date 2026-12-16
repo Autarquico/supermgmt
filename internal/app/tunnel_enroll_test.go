@@ -20,6 +20,7 @@ import (
 // A node that never answers directly is enrolled end to end: the Cloudflare side before any node row, the
 // node line, the scan over the tunnel, the operator's confirmation, the proof and the commit.
 func TestEnrollmentFromStartToCommitNeverDialsTheNodeDirectly(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	baseNodes := es.nodeCount()
 
@@ -142,6 +143,7 @@ func TestEnrollmentFromStartToCommitNeverDialsTheNodeDirectly(t *testing.T) {
 
 // An approved plan starts the enrollment; no node row is inserted by the approval.
 func TestAnApprovedPlanStartsTheEnrollmentInsteadOfInsertingANode(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	baseNodes := es.nodeCount()
 
@@ -176,6 +178,7 @@ func TestAnApprovedPlanStartsTheEnrollmentInsteadOfInsertingANode(t *testing.T) 
 
 // Everything that can be refused is refused before Cloudflare is touched.
 func TestAStartThatCannotSucceedTouchesNothing(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.start()
 	cases := []struct {
@@ -217,6 +220,7 @@ func TestAStartThatCannotSucceedTouchesNothing(t *testing.T) {
 }
 
 func TestAStartWithoutACloudflareBlockNamesTheSettings(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	svc := es.newService(nil)
 	_, err := svc.Start(context.Background(), es.admin(), StartTunnelEnrollment{Name: "vps2"})
@@ -232,6 +236,7 @@ func TestAStartWithoutACloudflareBlockNamesTheSettings(t *testing.T) {
 // A key other than the scanned one ends the enrollment with SSH_HOST_KEY_MISMATCH, pins nothing and removes
 // the Cloudflare objects.
 func TestAWrongKeyEndsTheEnrollmentWithAMismatchAndCleansUp(t *testing.T) {
+	t.Parallel()
 	for name, decide := range map[string]func(*enrollSetting, TunnelEnrollmentView, string) error{
 		"another key": func(es *enrollSetting, view TunnelEnrollmentView, _ string) error {
 			_, err := es.svc.Confirm(context.Background(), es.admin(), "vps1", view.ID, newAuthorizedKey())
@@ -268,6 +273,7 @@ func TestAWrongKeyEndsTheEnrollmentWithAMismatchAndCleansUp(t *testing.T) {
 
 // The confirmation is a compare-and-swap that a cancel, an expiry or a commit can win.
 func TestConfirmationRacesWithCancelAndExpiry(t *testing.T) {
+	t.Parallel()
 	t.Run("cancel before confirm", func(t *testing.T) {
 		es := newEnrollSetting(t)
 		view, key := es.scannedEnrollment()
@@ -340,6 +346,7 @@ func TestConfirmationRacesWithCancelAndExpiry(t *testing.T) {
 // The proof and the commit use the identity snapshotted at the start, however the instance's identity
 // changes afterwards.
 func TestAnIdentityRotatedAfterTheStartDoesNotChangeTheEnrollment(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	before := es.identity
@@ -379,6 +386,7 @@ func TestAnIdentityRotatedAfterTheStartDoesNotChangeTheEnrollment(t *testing.T) 
 // A restart after the confirmation resumes the commit with exactly the confirmed key; a different key at
 // the proof ends the enrollment as a mismatch.
 func TestARestartAfterTheConfirmationCommitsTheConfirmedKey(t *testing.T) {
+	t.Parallel()
 	t.Run("the same key", func(t *testing.T) {
 		es := newEnrollSetting(t)
 		view, key := es.scannedEnrollment()
@@ -430,6 +438,7 @@ func TestARestartAfterTheConfirmationCommitsTheConfirmedKey(t *testing.T) {
 // An enrollment nobody completes is taken down in the disable order, keeps the instance's objects, releases
 // its name and never writes a node.
 func TestAnExpiredEnrollmentIsTakenDownAndTheNameReleased(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	baseNodes := es.nodeCount()
 	view := es.start()
@@ -464,6 +473,7 @@ func TestAnExpiredEnrollmentIsTakenDownAndTheNameReleased(t *testing.T) {
 // An enrollment whose job ran out of attempts is halted, visible and held, not silently terminal; a cancel
 // still cleans it up.
 func TestAnEnrollmentWhoseJobsRunOutOfAttemptsIsHalted(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.cf.Plan(func(cffake.Mutation) cffake.Fault { return cffake.FailBefore })
 	view := es.start()
@@ -502,6 +512,7 @@ func TestAnEnrollmentWhoseJobsRunOutOfAttemptsIsHalted(t *testing.T) {
 
 // Provisioning interrupted after any mutation resumes from the record without duplicating an object.
 func TestProvisioningCrashedAfterEachMutationResumesWithoutDuplicates(t *testing.T) {
+	t.Parallel()
 	baseline := newEnrollSetting(t)
 	baseline.start()
 	baseline.work()
@@ -539,6 +550,7 @@ func TestProvisioningCrashedAfterEachMutationResumesWithoutDuplicates(t *testing
 
 // A connector token that is missing from the store when the node is scanned is read again from the tunnel.
 func TestAMissingConnectorTokenIsReadAgainFromTheTunnel(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	es.work()
@@ -558,6 +570,7 @@ func TestAMissingConnectorTokenIsReadAgainFromTheTunnel(t *testing.T) {
 
 // A restart resumes the scan: a new service and scheduler over the same database submit the job at once.
 func TestARestartResumesTheScan(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	es.work()
@@ -575,6 +588,7 @@ func TestARestartResumesTheScan(t *testing.T) {
 
 // The scheduler does not stack jobs on an enrollment that has one, and backs off between scans.
 func TestTheSchedulerSubmitsOneJobAtATimeWithBackoff(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.start()
 	es.work()
@@ -606,6 +620,7 @@ func TestTheSchedulerSubmitsOneJobAtATimeWithBackoff(t *testing.T) {
 
 // The commit checks the name again inside its transaction.
 func TestTheCommitChecksTheNameAgain(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view, key := es.scannedEnrollment()
 	_, err := es.svc.Confirm(context.Background(), es.admin(), "vps1", view.ID, key)
@@ -631,6 +646,7 @@ func TestTheCommitChecksTheNameAgain(t *testing.T) {
 
 // The refusal to disable a tunnel-only node comes when the plan is asked for.
 func TestDisablingATunnelOnlyNodeIsRefusedWhenPlanning(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view, key := es.scannedEnrollment()
 	_, err := es.svc.Confirm(context.Background(), es.admin(), "vps1", view.ID, key)
@@ -652,6 +668,7 @@ func TestDisablingATunnelOnlyNodeIsRefusedWhenPlanning(t *testing.T) {
 
 // Reading the list and the token needs the right to do so; the list shows only open enrollments.
 func TestReadsAndTheTokenAreAuthorized(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	es.work()
@@ -678,6 +695,7 @@ func TestReadsAndTheTokenAreAuthorized(t *testing.T) {
 // The connector token is a credential: an mcp actor with the admin role and writes enabled can follow the
 // enrollment, but never read its token.
 func TestAnMCPActorNeverGetsTheConnectorToken(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.start()
 	es.work()
@@ -715,6 +733,7 @@ func transportDown() error { return smerr.New(smerr.CodeInternal, "", "connectio
 // Only the job that can still initialise the service token and policies takes the instance-wide Cloudflare
 // lock; the jobs that wait, scan, commit and tear down take only the node's own.
 func TestOnlyTheProvisioningJobTakesTheInstanceLock(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.start()
 	takesInstance := func() bool {
@@ -742,6 +761,7 @@ func TestOnlyTheProvisioningJobTakesTheInstanceLock(t *testing.T) {
 // immediate or went through an approval: another holder of node.add, even one whose own add needs approval,
 // can neither read the token nor confirm or refuse the key, but can still cancel.
 func TestOnlyWhoStartedAnEnrollmentGetsItsTokenAndDecidesItsKey(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		start func(es *enrollSetting) TunnelEnrollmentView
@@ -796,6 +816,7 @@ func TestOnlyWhoStartedAnEnrollmentGetsItsTokenAndDecidesItsKey(t *testing.T) {
 // A caller who may not act is refused on an enrollment that exists; a name nobody enrolled is NOT_FOUND
 // whoever asks, since there is no target to evaluate policy on.
 func TestAnUnauthorizedCallerIsRefusedOnlyOnAnExistingEnrollment(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.start()
 	es.work()
@@ -810,6 +831,7 @@ func TestAnUnauthorizedCallerIsRefusedOnlyOnAnExistingEnrollment(t *testing.T) {
 // A caller whose node.read and node.add are scoped to an environment can look a fresh name up (NOT_FOUND,
 // which is what the CLI waits for) and then start the enrollment there.
 func TestACallerScopedToAnEnvironmentCanStartAnEnrollmentOnAFreshName(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	es.inTx(func(ctx context.Context, tx *database.Tx) error {
 		_, err := database.CreateEnvironment(ctx, tx, domain.Environment{ID: es.ids.NewID(), Name: "staging", RiskLevel: domain.EnvironmentStaging})
@@ -840,6 +862,7 @@ func TestACallerScopedToAnEnvironmentCanStartAnEnrollmentOnAFreshName(t *testing
 
 // Cancelling deletes the connector token from the store, every version.
 func TestCancellingDeletesTheConnectorToken(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view := es.start()
 	es.work()
@@ -857,6 +880,7 @@ func TestCancellingDeletesTheConnectorToken(t *testing.T) {
 
 // An approved direct node.add cannot take a name an enrollment holds: the name is checked again at the apply.
 func TestAnApprovedDirectAddIsRefusedWhenAnEnrollmentTookTheName(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	res, err := es.inv.AddSSHNode(context.Background(), es.admin(), AddSSHNode{
 		Name: "vps1", Host: "10.0.0.9", AdminUser: "admin", HostKey: newAuthorizedKey(), Environment: "prod",
@@ -893,6 +917,7 @@ func TestAnApprovedDirectAddIsRefusedWhenAnEnrollmentTookTheName(t *testing.T) {
 // A decision names the enrollment the operator saw: once its name belongs to another enrollment, the old
 // confirmation and the old refusal are conflicts and leave the new one untouched.
 func TestADecisionAboutAFinishedEnrollmentNeverChangesTheNextOneOfTheName(t *testing.T) {
+	t.Parallel()
 	for name, nextKey := range map[string]func(es *enrollSetting, first string) string{
 		"same key":    func(es *enrollSetting, first string) string { return first },
 		"another key": func(es *enrollSetting, _ string) string { return newAuthorizedKey() },
@@ -925,6 +950,7 @@ func TestADecisionAboutAFinishedEnrollmentNeverChangesTheNextOneOfTheName(t *tes
 }
 
 func TestADecisionMustNameAnEnrollmentOfThatName(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view, key := es.scannedEnrollment()
 

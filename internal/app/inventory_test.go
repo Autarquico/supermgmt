@@ -48,6 +48,7 @@ func (n *nodeFixture) addApplied(name, environment string) wire.Node {
 }
 
 func TestAddSSHNodeAppliesInsideTheRequest(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	staging := n.withStaging()
 	req := n.addRequest("web-2", staging)
@@ -81,6 +82,7 @@ func TestAddSSHNodeAppliesInsideTheRequest(t *testing.T) {
 }
 
 func TestAddSSHNodeRejectsWhatTheAllowlistsRefuse(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.addApplied("taken", "")
 	tests := []struct {
@@ -125,6 +127,7 @@ func mustNodes(t *testing.T, f *fixture) []domain.Node {
 }
 
 func TestAddSSHNodeNeedsThePermission(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	_, err := n.inv.AddSSHNode(context.Background(), n.caller(n.alice), n.addRequest("web-2", ""))
@@ -136,6 +139,7 @@ func TestAddSSHNodeNeedsThePermission(t *testing.T) {
 }
 
 func TestAddSSHNodeToProductionWaitsForApprovalAndIsAppliedByTheJob(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	res, err := n.inv.AddSSHNode(context.Background(), n.caller(n.admin), n.addRequest("web-2", "prod"))
@@ -171,6 +175,7 @@ func TestAddSSHNodeToProductionWaitsForApprovalAndIsAppliedByTheJob(t *testing.T
 }
 
 func TestApplyingAnAddTwiceConverges(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	res, err := n.inv.AddSSHNode(context.Background(), n.caller(n.admin), n.addRequest("web-2", "prod"))
 	if err != nil {
@@ -191,6 +196,7 @@ func TestApplyingAnAddTwiceConverges(t *testing.T) {
 }
 
 func TestUpdateNodeBumpsTheRevisionOnlyWhenSomethingChanges(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-2", n.withStaging())
 	tags := []string{"db"}
@@ -212,6 +218,7 @@ func TestUpdateNodeBumpsTheRevisionOnlyWhenSomethingChanges(t *testing.T) {
 }
 
 func TestUpdateNodeWithAStaleRevisionIsAConflict(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-2", n.withStaging())
 	name := "renamed"
@@ -243,6 +250,7 @@ func (n *nodeFixture) storedHostKey(id domain.ID) string {
 }
 
 func TestRepinReplacesThePinDropsTheConnectionsAndAuditsBothFingerprints(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-3", n.withStaging())
 	newKey := newAuthorizedKey()
@@ -272,6 +280,7 @@ func TestRepinReplacesThePinDropsTheConnectionsAndAuditsBothFingerprints(t *test
 }
 
 func TestRepinTogetherWithOtherFieldsAppliesBoth(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-3", n.withStaging())
 	newKey, tags := newAuthorizedKey(), []string{"edge"}
@@ -287,6 +296,7 @@ func TestRepinTogetherWithOtherFieldsAppliesBoth(t *testing.T) {
 }
 
 func TestRepinToTheCurrentKeyChangesNothing(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-3", n.withStaging())
 	same := node.Endpoint.HostPublicKey
@@ -299,6 +309,7 @@ func TestRepinToTheCurrentKeyChangesNothing(t *testing.T) {
 }
 
 func TestRepinRefusals(t *testing.T) {
+	t.Parallel()
 	validKey := newAuthorizedKey()
 	cases := map[string]struct {
 		key  string
@@ -362,6 +373,7 @@ func TestRepinRefusals(t *testing.T) {
 }
 
 func TestRepinThatNeedsApprovalChangesNothingUntilTheJobAppliesTheKey(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t) // the fixture node is in production: two approvals
 	newKey, tags := newAuthorizedKey(), []string{"edge"}
 	oldFingerprint, _ := sshnode.Fingerprint(n.node.Endpoint.HostPublicKey)
@@ -415,6 +427,7 @@ func mustNodeByID(t *testing.T, f *fixture, id domain.ID) domain.Node {
 }
 
 func TestUpdateAndRemoveRefuseNodesDefinedInTheConfigurationFile(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.inTx(func(ctx context.Context, tx *database.Tx) error {
 		provider, err := database.CreateProvider(ctx, tx, domain.Provider{
@@ -447,6 +460,7 @@ func TestUpdateAndRemoveRefuseNodesDefinedInTheConfigurationFile(t *testing.T) {
 }
 
 func TestUpdateIsRefusedWhileAJobHoldsTheNode(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	sub, _ := n.submitReboot()
 	n.approveToQuorum(sub.Job)
@@ -465,6 +479,7 @@ func TestUpdateIsRefusedWhileAJobHoldsTheNode(t *testing.T) {
 }
 
 func TestUpdateInProductionBecomesAJobAndStalePlansFail(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	tags := []string{"edge"}
 
@@ -499,6 +514,7 @@ func destructiveAdmins(c *Config) {
 }
 
 func TestRemoveNodeIsGatedByTheDestructiveRule(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-2", n.withStaging())
 
@@ -508,6 +524,7 @@ func TestRemoveNodeIsGatedByTheDestructiveRule(t *testing.T) {
 }
 
 func TestRemoveNodeRetiresItAfterApproval(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t, destructiveAdmins)
 	node := n.addApplied("web-2", n.withStaging())
 	n.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -549,6 +566,7 @@ func TestRemoveNodeRetiresItAfterApproval(t *testing.T) {
 }
 
 func TestRegisterLocalCreatesTheLocalProviderAndItsNodeAfterApproval(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	res, err := n.inv.RegisterLocal(context.Background(), n.caller(n.admin))
@@ -580,6 +598,7 @@ func TestRegisterLocalCreatesTheLocalProviderAndItsNodeAfterApproval(t *testing.
 }
 
 func TestListNodesAnswersFromTheDatabaseWithoutDialing(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.addApplied("web-2", n.withStaging())
 	n.dialer.states[n.node.ID] = ssh.ConnState{Status: ssh.ConnBackoff, LastError: errors.New("connection refused\x1b[31m")}
@@ -607,6 +626,7 @@ func TestListNodesAnswersFromTheDatabaseWithoutDialing(t *testing.T) {
 }
 
 func TestListNodesFiltersAndPaginates(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	staging := n.withStaging()
 	for _, name := range []string{"a-1", "a-2", "a-3"} {
@@ -632,6 +652,7 @@ func TestListNodesFiltersAndPaginates(t *testing.T) {
 }
 
 func TestListNodesShowsOnlyWhatTheCallerMayRead(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	page, err := n.inv.ListNodes(context.Background(), n.caller(n.dave), wire.NodeQuery{}) // no role
@@ -642,6 +663,7 @@ func TestListNodesShowsOnlyWhatTheCallerMayRead(t *testing.T) {
 }
 
 func TestGetNodeWithFocusRenewsTheLease(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.inv.focus = NewFocus(n.clock, 10)
 
@@ -660,6 +682,7 @@ func TestGetNodeWithFocusRenewsTheLease(t *testing.T) {
 }
 
 func TestScanHostKeyNeedsNodeAddAndValidatesTheEndpoint(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	scanned := 0
 	n.inv.scan = func(_ context.Context, host string, port int) (ssh.HostKey, error) {
@@ -684,6 +707,7 @@ func TestScanHostKeyNeedsNodeAddAndValidatesTheEndpoint(t *testing.T) {
 }
 
 func TestConnectInfoNamesTheAdminAccountAndIsAudited(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	info, err := n.inv.ConnectInfo(context.Background(), n.caller(n.alice), n.node.ID)
@@ -699,6 +723,7 @@ func TestConnectInfoNamesTheAdminAccountAndIsAudited(t *testing.T) {
 }
 
 func TestConnectInfoIsUnavailableWithoutSSH(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.inTx(func(ctx context.Context, tx *database.Tx) error {
 		return database.SetNodeCapability(ctx, tx, n.node.ID, database.NodeCapability{Capability: "node.ssh", Available: false, CheckedAt: n.clock.Now()})
@@ -712,6 +737,7 @@ func TestConnectInfoIsUnavailableWithoutSSH(t *testing.T) {
 }
 
 func TestListingServicesAndReadingLogs(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.grantSetup("nginx.service")
 	ctx, by := context.Background(), n.caller(n.alice)
@@ -737,6 +763,7 @@ func TestListingServicesAndReadingLogs(t *testing.T) {
 }
 
 func TestServicesOfANodeWithoutSetupAdvertiseNoActions(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	svc, err := n.inv.GetService(context.Background(), n.caller(n.alice), n.service.ID)
@@ -747,6 +774,7 @@ func TestServicesOfANodeWithoutSetupAdvertiseNoActions(t *testing.T) {
 }
 
 func TestLogsAreReadAsTheAdminAccountBeforeSetupAndTheDedicatedOneAfter(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	n.dialer.as("admin").reply("systemd.logs_group", "before\n")
 	n.dialer.as("supermgmt").reply("systemd.logs_group", "after\n")
@@ -768,6 +796,7 @@ func TestLogsAreReadAsTheAdminAccountBeforeSetupAndTheDedicatedOneAfter(t *testi
 }
 
 func TestLogsAreRedactedAsAWholeUnlessTurnedOff(t *testing.T) {
+	t.Parallel()
 	pem := "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXk=\n-----END OPENSSH PRIVATE KEY-----"
 	text := "starting\n" + pem + "\nAuthorization: Bearer abc.def.ghi\ndone\n"
 	for _, raw := range []bool{false, true} {
@@ -787,6 +816,7 @@ func TestLogsAreRedactedAsAWholeUnlessTurnedOff(t *testing.T) {
 }
 
 func TestANewNodeCanBeProbedAtOnce(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	node := n.addApplied("web-2", n.withStaging())
 
