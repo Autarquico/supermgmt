@@ -345,6 +345,24 @@ func TestPVE_AvailableTemplatesReadsTheArchitectureColumn(t *testing.T) {
 	}
 }
 
+// PVE 9.3 words a VMID in use differently (recorded on 9.3.1, 2026-12-16; 9.2.28 still says
+// "already exists").
+func TestPVE_NextIDSkipsAVMIDInUseInEitherWording(t *testing.T) {
+	p, r := newRecordedPVE()
+	r.answer = func(c Command) ([]byte, error) {
+		switch c.Args[7] {
+		case "900":
+			return nil, &ExitStatus{Command: "pvesh", Code: 255, Stderr: "400 Parameter verification failed.\nvmid: VM 900 already exists\npvesh get <api_path> [OPTIONS] [FORMAT_OPTIONS]\n"}
+		case "901":
+			return nil, &ExitStatus{Command: "pvesh", Code: 255, Stderr: "400 Parameter verification failed.\nvmid: guest ID 901 is already in use\npvesh get <api_path> [OPTIONS] [FORMAT_OPTIONS]\n"}
+		}
+		return []byte(c.Args[7] + "\n"), nil
+	}
+	if id, err := p.NextID(bg, 900); err != nil || id != 902 {
+		t.Fatalf("nextid %d %v, want 902", id, err)
+	}
+}
+
 func TestPVE_NextIDStopsOnAToolFailure(t *testing.T) {
 	p, r := newRecordedPVE()
 	r.answer = func(Command) ([]byte, error) { return nil, errors.New("cannot start pvesh") }

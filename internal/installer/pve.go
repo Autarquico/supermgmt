@@ -181,18 +181,23 @@ func (p execPVE) NextID(ctx context.Context, from int) (int, error) {
 		if err := validVMID(id); err != nil {
 			return 0, err
 		}
-		// A VMID in use makes pvesh exit non-zero with "VM <id> already exists" and
-		// a usage text: expected, so not shown. Any other failure is reported.
+		// A VMID in use makes pvesh exit non-zero with a usage text and "VM <id> already
+		// exists" (up to PVE 9.2) or "guest ID <id> is already in use" (PVE 9.3): expected,
+		// so not shown. Any other failure is reported.
 		_, err := p.exec(ctx, Command{Quiet: true}, pveshTool, "get", "/cluster/nextid", "--vmid", strconv.Itoa(id))
 		var status *ExitStatus
 		switch {
 		case err == nil:
 			return id, nil
-		case !errors.As(err, &status) || !strings.Contains(status.Stderr, "already exists"):
+		case !errors.As(err, &status) || !vmidInUse(status.Stderr):
 			return 0, fmt.Errorf("find a free VMID: %w", err)
 		}
 	}
 	return 0, fmt.Errorf("no free VMID in %d-%d", from, from+maxNextIDs-1)
+}
+
+func vmidInUse(stderr string) bool {
+	return strings.Contains(stderr, "already exists") || strings.Contains(stderr, "is already in use")
 }
 
 // Storages reads GET /nodes/<node>/storage: `pvesm status` has no JSON output.
