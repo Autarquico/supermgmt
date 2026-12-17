@@ -31,6 +31,9 @@ const (
 	ImageTag = "sm-fixture-node:local"
 	// DistroEnv selects the node distro: debian13 (default) or ubuntu2404.
 	DistroEnv = "SM_FIXTURE_DISTRO"
+	// PrebuiltEnv set to 1 means the image was built before the tests (CI
+	// builds it with a layer cache): Build only checks that it exists.
+	PrebuiltEnv = "SM_FIXTURE_PREBUILT"
 	// AdminUser is the bootstrap account baked into the image.
 	AdminUser = "admin"
 
@@ -77,11 +80,18 @@ func imageFor(distro string) (image, error) {
 func selectedImage() (image, error) { return imageFor(os.Getenv(DistroEnv)) }
 
 // Build builds the image of the distro selected by SM_FIXTURE_DISTRO
-// (cached by docker when unchanged).
+// (cached by docker when unchanged), or with SM_FIXTURE_PREBUILT=1 checks
+// that it was built already.
 func Build(ctx context.Context) error {
 	img, err := selectedImage()
 	if err != nil {
 		return err
+	}
+	if os.Getenv(PrebuiltEnv) == "1" {
+		if out, err := docker(ctx, nil, "image", "inspect", "--format", "{{.Id}}", img.tag); err != nil {
+			return fmt.Errorf("%s=1 but the image %s is not there: %w: %s", PrebuiltEnv, img.tag, err, out)
+		}
+		return nil
 	}
 	_, file, _, _ := runtime.Caller(0)
 	dir := filepath.Join(filepath.Dir(file), "..", "node")
