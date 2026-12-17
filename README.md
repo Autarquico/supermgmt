@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/autarquico/supermgmt/main/install.s
 
 ## Quick start
 
-You need macOS or Linux, Go 1.27.4 or newer, `git`, and an SSH key in your SSH agent. No server and no account.
+You need macOS or Linux, Go 1.27.5 or newer, `git`, and an SSH key in your SSH agent. No server and no account.
 
 ```bash
 git clone https://github.com/autarquico/supermgmt.git
