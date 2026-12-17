@@ -102,6 +102,7 @@ Generated files carry a header or markers and CI fails on drift. Run `make gener
 - [Conventional Commits](https://www.conventionalcommits.org/) in English: `feat(policy): ...`, `fix(database): ...`, `docs: ...`.
 - **DCO sign-off is required.** Every commit must carry `Signed-off-by:`, which certifies the [Developer Certificate of Origin](https://developercertificate.org/). Use `git commit -s`. There is no CLA.
 - Keep pull requests focused. Describe the spec sections touched and map each acceptance criterion to a test.
+- A pull request that changes only documentation (`*.md` at the root or under `.github/`, `docs/`, `site/`) runs `docs-check`, `site`, `secret-scan`, `generate` and `test (ubuntu-latest)`; the other checks report as skipped or as no-op legs (`changes` job in `ci.yml`, `packaging/ci/classify-change.sh`). Pushes to `main` always run everything.
 - Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Its checklist is the review bar:
   - summary, spec sections touched, acceptance-criterion-to-test table;
   - security-sensitive changes declared (see below);

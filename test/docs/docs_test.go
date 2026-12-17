@@ -454,14 +454,33 @@ func ciJobs(t *testing.T) map[string]ciJob {
 	return wf.Jobs
 }
 
+// docsOnlyRunner is the runs-on of a matrix job that ci.yml's changes job can turn into a
+// no-op leg on Linux for a docs-only pull request; the first group is the runner its code
+// runs on, which is what the platform matrix claims.
+var docsOnlyRunner = regexp.MustCompile(`^\$\{\{ needs\.changes\.outputs\.code != 'false' && (matrix\.[a-z_-]+|'[^']+') \|\| 'ubuntu-latest' \}\}$`)
+
+// codeRunner returns runs-on as the job runs when it tests code: a docs-only fallback is
+// unwrapped to the matrix axis (as ${{ matrix.x }}) or the literal runner.
+func codeRunner(runsOn string) string {
+	m := docsOnlyRunner.FindStringSubmatch(runsOn)
+	if m == nil {
+		return runsOn
+	}
+	if axis, ok := strings.CutPrefix(m[1], "matrix."); ok {
+		return "${{ matrix." + axis + " }}"
+	}
+	return strings.Trim(m[1], "'")
+}
+
 func coverageOf(t *testing.T, jobs map[string]ciJob, id string) jobCoverage {
 	t.Helper()
 	job, ok := jobs[id]
 	if !ok {
 		t.Fatalf("job %q is not in ci.yml", id)
 	}
-	runners := []string{job.RunsOn}
-	if axis, ok := strings.CutSuffix(strings.TrimPrefix(job.RunsOn, "${{ matrix."), " }}"); ok && axis != job.RunsOn {
+	runsOn := codeRunner(job.RunsOn)
+	runners := []string{runsOn}
+	if axis, ok := strings.CutSuffix(strings.TrimPrefix(runsOn, "${{ matrix."), " }}"); ok && axis != runsOn {
 		runners = job.Strategy.Matrix.strings(t, id, axis)
 	}
 	cov := jobCoverage{arches: map[string]bool{}}
@@ -522,6 +541,21 @@ func cellProblems(name, op, cell string, r matrixRow, declared []string, jobs ma
 		problems = append(problems, fmt.Sprintf("%s, %s: job %q does not run mode %s", name, op, job[1], r.mode))
 	}
 	return problems
+}
+
+func TestCodeRunnerUnwrapsTheDocsOnlyFallback(t *testing.T) {
+	const open, closing = "${{ ", " }}"
+	for in, want := range map[string]string{
+		"ubuntu-24.04":                   "ubuntu-24.04",
+		open + "matrix.runner" + closing: open + "matrix.runner" + closing,
+		open + "needs.changes.outputs.code != 'false' && matrix.runner || 'ubuntu-latest'" + closing: open + "matrix.runner" + closing,
+		open + "needs.changes.outputs.code != 'false' && 'macos-15' || 'ubuntu-latest'" + closing:    "macos-15",
+		open + "github.event_name == 'push' && 'macos-15' || 'ubuntu-latest'" + closing:              open + "github.event_name == 'push' && 'macos-15' || 'ubuntu-latest'" + closing,
+	} {
+		if got := codeRunner(in); got != want {
+			t.Errorf("codeRunner(%q) = %q, want %q", in, got, want)
+		}
+	}
 }
 
 func TestPlatformMatrixClaimsOnlyWhatCIRuns(t *testing.T) {

@@ -132,6 +132,7 @@ release-check: ## Verify the signed snapshot in dist/ (archives, SBOMs, checksum
 install-test: ## Run the install.sh tamper matrix under dash and bash (needs shellcheck)
 	shellcheck -s sh install.sh scripts/join.sh packaging/release/*.sh
 	shellcheck -x test/install/*.sh
+	shellcheck packaging/ci/*.sh
 	@set -e; for sh in dash bash; do test/install/run.sh $$sh; done
 
 fuzz: ## Fuzz one shard of the inventory for FUZZTIME per target (FUZZ_SHARD of FUZZ_SHARDS; default: all targets)
