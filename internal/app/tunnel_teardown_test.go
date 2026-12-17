@@ -71,6 +71,7 @@ func (ts *tunnelSetting) wantNothingLeft() {
 }
 
 func TestTeardownOfAnEnrollmentFollowsTheOrderAndKeepsTheSharedObjects(t *testing.T) {
+	t.Parallel()
 	ts, r, rec := provisionedEnrollment(t)
 	shared, base := ts.instanceObjects(), len(ts.cf.Mutations())
 
@@ -98,6 +99,7 @@ func TestTeardownOfAnEnrollmentFollowsTheOrderAndKeepsTheSharedObjects(t *testin
 }
 
 func TestTeardownResumesAfterACrashFollowingEachDelete(t *testing.T) {
+	t.Parallel()
 	for k := 1; k <= len(teardownOps); k++ {
 		t.Run(string(teardownOps[k-1]), func(t *testing.T) {
 			ts, r, rec := provisionedEnrollment(t)
@@ -128,6 +130,7 @@ func TestTeardownResumesAfterACrashFollowingEachDelete(t *testing.T) {
 }
 
 func TestAFailedDeleteLeavesTheEnrollmentOpenAndHoldingItsName(t *testing.T) {
+	t.Parallel()
 	ts, r, rec := provisionedEnrollment(t)
 	ts.arm("refused before", len(teardownOps)) // the tunnel delete
 
@@ -155,6 +158,7 @@ func TestAFailedDeleteLeavesTheEnrollmentOpenAndHoldingItsName(t *testing.T) {
 }
 
 func TestTeardownBeforeAnythingWasCreatedEndsWithoutCloudflareMutations(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	r, rec := ts.enrollmentRun()
 
@@ -171,6 +175,7 @@ func TestTeardownBeforeAnythingWasCreatedEndsWithoutCloudflareMutations(t *testi
 // An enrollment that stopped between the create and its record: the object exists unrecorded. It is adopted
 // under the adoption rule, recorded, and then deleted.
 func TestTeardownReconcilesATunnelCreatedButNotRecorded(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	r, rec := ts.enrollmentRun()
 	ctx := context.Background()
@@ -190,6 +195,7 @@ func TestTeardownReconcilesATunnelCreatedButNotRecorded(t *testing.T) {
 }
 
 func TestTeardownReconcilesAnAccessApplicationCreatedButNotRecorded(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	r, rec := ts.enrollmentRun()
 	ctx := context.Background()
@@ -216,6 +222,7 @@ func TestTeardownReconcilesAnAccessApplicationCreatedButNotRecorded(t *testing.T
 
 // A same-name tunnel the enrollment cannot have created is never deleted.
 func TestTeardownLeavesAForeignTunnelAloneAndStopsOnAnAmbiguousOne(t *testing.T) {
+	t.Parallel()
 	foreign := func(t *testing.T) (*tunnelSetting, *tunnelRun, *enrollmentRecord, string) {
 		ts := newTunnelSetting(t)
 		ctx := context.Background()
@@ -263,6 +270,7 @@ func TestTeardownLeavesAForeignTunnelAloneAndStopsOnAnAmbiguousOne(t *testing.T)
 }
 
 func TestDisableRefusesATunnelOnlyNodeBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	for _, adminUser := range []string{"admin", ""} {
 		t.Run("admin_user="+adminUser, func(t *testing.T) {
 			ts := newEnabledTunnel(t)
@@ -288,6 +296,7 @@ func TestDisableRefusesATunnelOnlyNodeBeforeAnythingChanges(t *testing.T) {
 
 // A directly joined node has no admin_user either; that is not what refuses the disable.
 func TestDisableOfADirectNodeWithoutAnAdminUserKeepsItsOwnRefusal(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.setAdminUser("")
 	ts.planDisable()
@@ -300,6 +309,7 @@ func TestDisableOfADirectNodeWithoutAnAdminUserKeepsItsOwnRefusal(t *testing.T) 
 }
 
 func TestTunnelOnlySurvivesALaterSetup(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.markTunnelOnly("admin")
 
@@ -312,6 +322,7 @@ func TestTunnelOnlySurvivesALaterSetup(t *testing.T) {
 }
 
 func TestWithTunnelOnlyKeepsTheOtherMetadata(t *testing.T) {
+	t.Parallel()
 	in := map[string]any{"k": "v"}
 	out := withTunnelOnly(in)
 	if !tunnelOnly(domain.Node{Metadata: out}) || out["k"] != "v" || len(in) != 1 {

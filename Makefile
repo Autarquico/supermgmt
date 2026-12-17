@@ -49,7 +49,10 @@ build: ## Build dist/sm
 
 # The PTY suite measures terminal timing; it runs alone in test-pty, never
 # beside the rest of the suite where load makes its deadlines flaky.
-UNIT_PKGS = $(shell go list ./... | grep -v /test/integration/pty)
+# test/integration and test/integration/tunnel run in both integration-fixtures
+# legs (-tags=fixtures also compiles their untagged files), so the unit jobs
+# skip them; test/integration/m1 stays here as the macOS evidence for local mode.
+UNIT_PKGS = $(shell go list ./... | grep -vE '/test/integration(/pty|/tunnel)?$$')
 
 test: ## Run unit tests
 	$(IF_GO) go test -count=1 -shuffle=on $(UNIT_PKGS)

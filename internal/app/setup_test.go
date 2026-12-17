@@ -125,6 +125,7 @@ func (s *setting) setupCapability() (runtimes.SetupMeta, bool) {
 }
 
 func TestSetupProvisionsVerifiesAndOnlyThenRecordsTheCapability(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(map[string]any{"docker_access": "false", "logs_mode": "journal-group", "grants": []any{}})
 
@@ -166,6 +167,7 @@ func TestSetupProvisionsVerifiesAndOnlyThenRecordsTheCapability(t *testing.T) {
 }
 
 func TestSetupV2CreatesDeployRoot(t *testing.T) {
+	t.Parallel()
 	t.Run("deploy_root is created through sudo", func(t *testing.T) {
 		s := newSetting(t)
 		s.setupPlan(defaultSetup())
@@ -193,6 +195,7 @@ func TestSetupV2CreatesDeployRoot(t *testing.T) {
 }
 
 func TestRerunningSetupUpgradesAVersion1Node(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	v1 := runtimes.SetupMeta{SetupVersion: 1, SystemctlPath: "/usr/bin/systemctl", LogsMode: runtimes.LogsJournalGroup, KeyRef: "secret://ssh/default", KeyVersion: 1}
 	capability, err := setupCapability(v1, s.clock.Now())
@@ -211,6 +214,7 @@ func TestRerunningSetupUpgradesAVersion1Node(t *testing.T) {
 }
 
 func TestDeployRootOfTheSetupParameters(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		params map[string]any
@@ -239,6 +243,7 @@ func TestDeployRootOfTheSetupParameters(t *testing.T) {
 }
 
 func TestSetupAuditsTheBootstrapSession(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(defaultSetup())
 
@@ -255,6 +260,7 @@ func TestSetupAuditsTheBootstrapSession(t *testing.T) {
 }
 
 func TestSetupAsRootRunsTheStepsDirectly(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.inTx(func(ctx context.Context, tx *database.Tx) error {
 		node, _ := database.GetNode(ctx, tx, s.node.ID)
@@ -281,6 +287,7 @@ func TestSetupAsRootRunsTheStepsDirectly(t *testing.T) {
 }
 
 func TestSetupRefusesAnAdminWithoutPasswordlessSudo(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").reply("probe", strings.Replace(linuxProbe, "@@sudo\nyes", "@@sudo\nno", 1))
 	s.setupPlan(defaultSetup())
@@ -300,6 +307,7 @@ func TestSetupRefusesAnAdminWithoutPasswordlessSudo(t *testing.T) {
 }
 
 func TestSetupRefusesANodeMissingACommandBeforeChangingIt(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").reply("probe", strings.Replace(linuxProbe, "@@sudo\nyes", "@@sudo\nyes\nmissing=visudo", 1))
 	s.setupPlan(defaultSetup())
@@ -319,6 +327,7 @@ func TestSetupRefusesANodeMissingACommandBeforeChangingIt(t *testing.T) {
 }
 
 func TestSetupRefusesANodeThatIsNotLinux(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").reply("probe", strings.Replace(linuxProbe, "Linux 6.12.43-amd64 x86_64", "Darwin 25.0.0 arm64", 1))
 	s.setupPlan(defaultSetup())
@@ -335,6 +344,7 @@ func TestSetupRefusesANodeThatIsNotLinux(t *testing.T) {
 }
 
 func TestSetupNeverAdoptsAForeignAccount(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").reply("setup.user_entry", "supermgmt:x:1000:1000::/home/supermgmt:/bin/bash\n")
 	s.setupPlan(defaultSetup())
@@ -353,6 +363,7 @@ func TestSetupNeverAdoptsAForeignAccount(t *testing.T) {
 }
 
 func TestAFailedVerificationLeavesTheNodeOnTheAdminAccount(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("supermgmt").reply("setup.verify_markers", "")
 	s.setupPlan(defaultSetup())
@@ -369,6 +380,7 @@ func TestAFailedVerificationLeavesTheNodeOnTheAdminAccount(t *testing.T) {
 }
 
 func TestARerunOfSetupKeepsTheAccountAndRewritesTheCapability(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(defaultSetup())
 	mustf(t, s.run(), "first setup")
@@ -385,6 +397,7 @@ func TestARerunOfSetupKeepsTheAccountAndRewritesTheCapability(t *testing.T) {
 }
 
 func TestAWorkerThatLostItsLeaseRecordsNothing(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").on("setup.tmpfiles_apply.sudo", func(templates.Command) (transport.Result, error) {
 		s.clock.Advance(time.Minute) // the lease (30s) expires while setup is still working
@@ -403,6 +416,7 @@ func TestAWorkerThatLostItsLeaseRecordsNothing(t *testing.T) {
 }
 
 func TestSetupOfTheLocalProviderIsRefused(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(defaultSetup())
 	s.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -417,6 +431,7 @@ func TestSetupOfTheLocalProviderIsRefused(t *testing.T) {
 }
 
 func TestASetupPlanIsCompositeAndHighRisk(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	params := map[string]any{"docker_access": "true", "logs_mode": "broker", "grants": []any{"restart nginx.service", "stop nginx.service"}}
 
@@ -438,6 +453,7 @@ func TestASetupPlanIsCompositeAndHighRisk(t *testing.T) {
 }
 
 func TestASetupPlanNeedsEverySubActionAllowed(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 
 	created, err := s.plans.Create(context.Background(), s.caller(s.alice), PlanRequest{ // an operator
@@ -451,6 +467,7 @@ func TestASetupPlanNeedsEverySubActionAllowed(t *testing.T) {
 }
 
 func TestSetupParametersAreValidatedWhenPlanning(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	for name, params := range map[string]map[string]any{
 		"grant that is not verb unit":  {"docker_access": "false", "logs_mode": "journal-group", "grants": []any{"restart"}},
@@ -469,6 +486,7 @@ func TestSetupParametersAreValidatedWhenPlanning(t *testing.T) {
 }
 
 func TestGrantsAreMergedPerUnitInCanonicalOrder(t *testing.T) {
+	t.Parallel()
 	grants, err := parseGrants([]any{"restart a.service", "start b.service", "start a.service", "restart a.service"})
 
 	if err != nil || len(grants) != 2 || grants[0].Unit != "a.service" || grants[1].Unit != "b.service" {
@@ -480,6 +498,7 @@ func TestGrantsAreMergedPerUnitInCanonicalOrder(t *testing.T) {
 }
 
 func TestSetupDropsTheDedicatedConnectionBeforeVerifying(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(defaultSetup())
 
@@ -491,6 +510,7 @@ func TestSetupDropsTheDedicatedConnectionBeforeVerifying(t *testing.T) {
 }
 
 func TestSetupVerifiesTheEffectiveGroupsOfTheFreshSession(t *testing.T) {
+	t.Parallel()
 	for name, groups := range map[string]string{
 		"docker that was not requested": "supermgmt systemd-journal docker\n",
 		"a privileged group":            "supermgmt systemd-journal sudo\n",
@@ -510,6 +530,7 @@ func TestSetupVerifiesTheEffectiveGroupsOfTheFreshSession(t *testing.T) {
 }
 
 func TestSetupWithDockerAccessRequiresTheDockerGroupInTheSession(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.dialer.as("admin").reply("setup.user_groups", "supermgmt systemd-journal docker\n").reply("setup.verify_groups", "supermgmt systemd-journal docker\n")
 	s.setupPlan(map[string]any{"docker_access": "true", "logs_mode": "journal-group", "grants": []any{}})
@@ -520,6 +541,7 @@ func TestSetupWithDockerAccessRequiresTheDockerGroupInTheSession(t *testing.T) {
 }
 
 func TestASetupPlanTakesTheConfiguredLogsModeWhenNoneIsGiven(t *testing.T) {
+	t.Parallel()
 	broker := newSetting(t)
 	broker.cfg.DefaultLogsMode = "broker"
 	plans, err := NewPlans(broker.cfg, broker.store)

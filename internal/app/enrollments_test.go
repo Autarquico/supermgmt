@@ -64,6 +64,7 @@ func (e *enrollmentFixture) enroll(r wire.EnrollRequest) (wire.Enrolled, error) 
 }
 
 func TestCreateIssuesAJoinTokenOnceAndStoresOnlyItsHash(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 
 	issued := e.issue(wire.EnrollmentRequest{Tags: []string{"edge"}, MaxNodes: 3})
@@ -81,6 +82,7 @@ func TestCreateIssuesAJoinTokenOnceAndStoresOnlyItsHash(t *testing.T) {
 }
 
 func TestCreateValidatesConstraints(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	tests := map[string]wire.EnrollmentRequest{
 		"expiry beyond 24h":  {ExpiresAt: e.clock.Now().Add(25 * time.Hour)},
@@ -99,6 +101,7 @@ func TestCreateValidatesConstraints(t *testing.T) {
 }
 
 func TestCreateNeedsThePolicyGrantAndRefusesIdempotencyKeys(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 
 	_, err := e.svc.Create(context.Background(), e.caller(e.dave), wire.EnrollmentRequest{})
@@ -114,6 +117,7 @@ func TestCreateNeedsThePolicyGrantAndRefusesIdempotencyKeys(t *testing.T) {
 }
 
 func TestEnrollCreatesAPinnedManagedNodeAndReturnsTheInstanceKey(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{Tags: []string{"edge", "web"}})
 
@@ -141,6 +145,7 @@ func TestEnrollCreatesAPinnedManagedNodeAndReturnsTheInstanceKey(t *testing.T) {
 }
 
 func TestATokenWithOneSlotEnrollsOneNode(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	if _, err := e.enroll(enrollAs(issued.Token, "edge-1")); err != nil {
@@ -156,6 +161,7 @@ func TestATokenWithOneSlotEnrollsOneNode(t *testing.T) {
 }
 
 func TestALostResponseRetryReturnsTheSameNodeWithoutUsingASlot(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{MaxNodes: 2})
 	first, err := e.enroll(enrollAs(issued.Token, "edge-1"))
@@ -176,6 +182,7 @@ func TestALostResponseRetryReturnsTheSameNodeWithoutUsingASlot(t *testing.T) {
 }
 
 func TestADifferentDigestOnAnExhaustedTokenIsAConflict(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	if _, err := e.enroll(enrollAs(issued.Token, "edge-1")); err != nil {
@@ -195,6 +202,7 @@ func TestADifferentDigestOnAnExhaustedTokenIsAConflict(t *testing.T) {
 }
 
 func TestConcurrentConsumptionNeverExceedsMaxNodes(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{MaxNodes: 2})
 	const attempts = 8
@@ -230,6 +238,7 @@ func TestConcurrentConsumptionNeverExceedsMaxNodes(t *testing.T) {
 }
 
 func TestConcurrentRetriesOfOneRequestShareOneNode(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	const attempts = 6
@@ -259,6 +268,7 @@ func TestConcurrentRetriesOfOneRequestShareOneNode(t *testing.T) {
 }
 
 func TestSourceCIDRsRestrictWhereATokenWorks(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{SourceCIDRs: []string{"198.51.100.0/24"}})
 
@@ -275,6 +285,7 @@ func TestSourceCIDRsRestrictWhereATokenWorks(t *testing.T) {
 }
 
 func TestExpiredAndForeignTokensAreRefused(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	if _, err := e.enroll(enrollAs(issued.Token, "edge-1")); err != nil {
@@ -292,6 +303,7 @@ func TestExpiredAndForeignTokensAreRefused(t *testing.T) {
 }
 
 func TestEnrollRejectsMalformedRequestsWithoutCostingASlot(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{MaxNodes: 5})
 	tests := map[string]wire.EnrollRequest{
@@ -313,6 +325,7 @@ func TestEnrollRejectsMalformedRequestsWithoutCostingASlot(t *testing.T) {
 }
 
 func TestAnEnrolledNodeIsNeverChangedByAnotherRequest(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	first := e.issue(wire.EnrollmentRequest{Tags: []string{"old"}})
 	node, err := e.enroll(enrollAs(first.Token, "edge-1"))
@@ -346,6 +359,7 @@ func TestAnEnrolledNodeIsNeverChangedByAnotherRequest(t *testing.T) {
 }
 
 func TestTheExactReplayOnAnExhaustedTokenStillReturnsItsNode(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	first, err := e.enroll(enrollAs(issued.Token, "edge-1"))
@@ -361,6 +375,7 @@ func TestTheExactReplayOnAnExhaustedTokenStillReturnsItsNode(t *testing.T) {
 }
 
 func TestATakenNameGetsTheDigestAsSuffix(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{MaxNodes: 2})
 	first, _ := e.enroll(enrollAs(issued.Token, "edge-1"))
@@ -377,6 +392,7 @@ func TestATakenNameGetsTheDigestAsSuffix(t *testing.T) {
 }
 
 func TestEnrollmentNeverStoresAnIdempotencyRecord(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	issued := e.issue(wire.EnrollmentRequest{})
 	if _, err := e.enroll(enrollAs(issued.Token, "edge-1")); err != nil {

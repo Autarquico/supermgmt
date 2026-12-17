@@ -13,6 +13,7 @@ import (
 )
 
 func TestCreateRecordsThePlanWithCurrentRevisionsAndExpiry(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
@@ -44,6 +45,7 @@ func TestCreateRecordsThePlanWithCurrentRevisionsAndExpiry(t *testing.T) {
 }
 
 func TestCreateReportsPolicyIncludingTheQuorumTheEnvironmentDemands(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
@@ -57,6 +59,7 @@ func TestCreateReportsPolicyIncludingTheQuorumTheEnvironmentDemands(t *testing.T
 }
 
 func TestCreateWorksForServiceTargetsAndPinsTheirNode(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), PlanRequest{
@@ -76,6 +79,7 @@ func TestCreateWorksForServiceTargetsAndPinsTheirNode(t *testing.T) {
 }
 
 func TestCreateRefusesWhatCannotBePlanned(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	node := domain.ResourceRef{Type: domain.ResourceNode, ID: f.node.ID}
 	tests := []struct {
@@ -105,6 +109,7 @@ func TestCreateRefusesWhatCannotBePlanned(t *testing.T) {
 }
 
 func TestCreateWithoutPlanPermissionIsDeniedAndAudited(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	_, err := f.plans.Create(context.Background(), f.caller(f.dave), f.reboot())
@@ -119,6 +124,7 @@ func TestCreateWithoutPlanPermissionIsDeniedAndAudited(t *testing.T) {
 }
 
 func TestCreateWithRevokedCredentialFails(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.creds.set("token-"+f.alice.String(), CredentialRevoked)
 
@@ -128,6 +134,7 @@ func TestCreateWithRevokedCredentialFails(t *testing.T) {
 }
 
 func TestCreateReportsMissingCapabilityAndSubmitRefusesIt(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
 		return database.SetNodeCapability(ctx, tx, f.node.ID, database.NodeCapability{
@@ -151,6 +158,7 @@ func TestCreateReportsMissingCapabilityAndSubmitRefusesIt(t *testing.T) {
 }
 
 func TestSubmitOfAProductionRebootAwaitsApprovalAndBindsPlanAndJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	sub, created := f.submitReboot()
@@ -178,6 +186,7 @@ func TestSubmitOfAProductionRebootAwaitsApprovalAndBindsPlanAndJob(t *testing.T)
 }
 
 func TestSubmitWithoutApprovalRequirementQueuesTheJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), PlanRequest{
 		Action: "node.probe", Target: domain.ResourceRef{Type: domain.ResourceNode, ID: f.node.ID},
@@ -197,6 +206,7 @@ func TestSubmitWithoutApprovalRequirementQueuesTheJob(t *testing.T) {
 }
 
 func TestSubmitStoresTheSubmittingCredentialOnTheJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
 	if err != nil {
@@ -217,6 +227,7 @@ func TestSubmitStoresTheSubmittingCredentialOnTheJob(t *testing.T) {
 }
 
 func TestSubmitRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		arrange func(f *fixture, created CreatedPlan) (Caller, string)
@@ -263,6 +274,7 @@ func TestSubmitRefusals(t *testing.T) {
 }
 
 func TestSubmitTwiceIsAlreadySubmittedAndCreatesNoSecondJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	_, created := f.submitReboot()
 
@@ -275,6 +287,7 @@ func TestSubmitTwiceIsAlreadySubmittedAndCreatesNoSecondJob(t *testing.T) {
 }
 
 func TestSubmitReevaluatesPolicyAndDenialIsAudited(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
 	if err != nil {

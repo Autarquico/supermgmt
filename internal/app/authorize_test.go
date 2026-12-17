@@ -9,6 +9,7 @@ import (
 )
 
 func TestDenialsNameTheRuleOrGateThatRefused(t *testing.T) {
+	t.Parallel()
 	cases := map[smerr.Reason]string{
 		smerr.ReasonDestructiveGate: "allow_destructive",
 		smerr.ReasonSelfApproval:    "allow_self_approval",

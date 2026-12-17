@@ -37,6 +37,7 @@ func wantFailedAtClaim(f *fixture, id domain.ID, code smerr.Code, reason smerr.R
 }
 
 func TestClaimFailsPlanStaleWhenAConfiguredInputChangedAfterApproval(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -49,6 +50,7 @@ func TestClaimFailsPlanStaleWhenAConfiguredInputChangedAfterApproval(t *testing.
 }
 
 func TestClaimFailsPlanStaleWhenTheEnvironmentChanged(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -61,6 +63,7 @@ func TestClaimFailsPlanStaleWhenTheEnvironmentChanged(t *testing.T) {
 }
 
 func TestClaimSucceedsWhenOnlyObservationsChanged(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -94,6 +97,7 @@ func TestClaimSucceedsWhenOnlyObservationsChanged(t *testing.T) {
 }
 
 func TestClaimFailsWhenTheCredentialWasRevokedAfterSubmit(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -103,6 +107,7 @@ func TestClaimFailsWhenTheCredentialWasRevokedAfterSubmit(t *testing.T) {
 }
 
 func TestClaimFailsWhenAnAPITokenExpiredButNotWhenASessionDid(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		kind    domain.CredentialKind
 		expires bool
@@ -139,6 +144,7 @@ func TestClaimFailsWhenAnAPITokenExpiredButNotWhenASessionDid(t *testing.T) {
 }
 
 func TestClaimSendsTheJobBackToAwaitingApprovalWhenTheQuorumLapsed(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -163,6 +169,7 @@ func TestClaimSendsTheJobBackToAwaitingApprovalWhenTheQuorumLapsed(t *testing.T)
 }
 
 func TestClaimSendsTheJobBackWhenAnApproverLostTheirPermission(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -180,6 +187,7 @@ func TestClaimSendsTheJobBackWhenAnApproverLostTheirPermission(t *testing.T) {
 }
 
 func TestClaimFailsWhenThePlanExpired(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -189,6 +197,7 @@ func TestClaimFailsWhenThePlanExpired(t *testing.T) {
 }
 
 func TestClaimFailsWhenPolicyNoLongerAllowsTheRequester(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -201,6 +210,7 @@ func TestClaimFailsWhenPolicyNoLongerAllowsTheRequester(t *testing.T) {
 }
 
 func TestClaimFailsWhenTheCapabilityDisappeared(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := approvedReboot(f)
 
@@ -214,6 +224,7 @@ func TestClaimFailsWhenTheCapabilityDisappeared(t *testing.T) {
 }
 
 func TestClaimWithoutApprovalRequirementNeedsNoQuorum(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), PlanRequest{
 		Action: "node.probe", Target: domain.ResourceRef{Type: domain.ResourceNode, ID: f.node.ID},

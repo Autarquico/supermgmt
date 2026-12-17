@@ -19,6 +19,7 @@ import (
 )
 
 func TestNodeAddPlan_StepsShowWhatThePersonTrustsAndAreStableAcrossRebuilds(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	req := n.addRequest("web-2", "")
 	p, err := n.inv.addParams(context.Background(), n.db.Reader(), req)
@@ -49,6 +50,7 @@ func TestNodeAddPlan_StepsShowWhatThePersonTrustsAndAreStableAcrossRebuilds(t *t
 }
 
 func TestAddSSHNode_AnMCPActorMayNotNameAFileOrANonDefaultCredential(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	var assistant domain.ID
 	n.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -76,6 +78,7 @@ func TestAddSSHNode_AnMCPActorMayNotNameAFileOrANonDefaultCredential(t *testing.
 }
 
 func TestAddSSHNode_AnMCPActorWithASecretReferenceReachesPolicy(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	var assistant domain.ID
 	n.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -99,6 +102,7 @@ func scanning(authorized string) func(context.Context, string, int) (ssh.HostKey
 }
 
 func TestAddSSHNode_AnMCPActorCannotPinAKeyTheDaemonDidNotScan(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t, func(c *Config) {
 		c.MCPWritesEnabled = true
 		c.Policy = everythingAllowed(t)
@@ -124,6 +128,7 @@ func TestAddSSHNode_AnMCPActorCannotPinAKeyTheDaemonDidNotScan(t *testing.T) {
 }
 
 func TestUpdateNode_AnMCPActorCannotRepinOrNameAFile(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t, func(c *Config) {
 		c.MCPWritesEnabled = true
 		c.Policy = everythingAllowed(t)
@@ -152,6 +157,7 @@ func TestUpdateNode_AnMCPActorCannotRepinOrNameAFile(t *testing.T) {
 }
 
 func TestPlansCreate_NodeSetupByMCPRefusesWhatGrantsRootByValue(t *testing.T) {
+	t.Parallel()
 	f, assistant, _ := newMCPOperateFixture(t, true)
 	safe := map[string]any{policy.ParamDockerAccess: "false"}
 	with := func(k string, v any) map[string]any {
@@ -189,6 +195,7 @@ func TestPlansCreate_NodeSetupByMCPRefusesWhatGrantsRootByValue(t *testing.T) {
 }
 
 func TestPlansCreate_NodeSetupByMCPRefusesTheBrokerTheInstanceDefaultWouldFill(t *testing.T) {
+	t.Parallel()
 	f, assistant, _ := newMCPOperateFixture(t, true)
 	f.plans.cfg.DefaultLogsMode = runtimes.LogsBroker
 
@@ -204,6 +211,7 @@ func TestPlansCreate_NodeSetupByMCPRefusesTheBrokerTheInstanceDefaultWouldFill(t
 }
 
 func TestPlansCreate_NodeSetupByMCPRefusesARerunAndATunnelNode(t *testing.T) {
+	t.Parallel()
 	for name, prepare := range map[string]func(*fixture){
 		"already set up": func(f *fixture) { f.grantSetup() },
 		"tunnel node": func(f *fixture) {
@@ -236,6 +244,7 @@ func TestPlansCreate_NodeSetupByMCPRefusesARerunAndATunnelNode(t *testing.T) {
 }
 
 func TestRequireMCPSafeSetup_APersonIsUnaffected(t *testing.T) {
+	t.Parallel()
 	req := PlanRequest{Action: policy.ActionNodeSetup, Parameters: map[string]any{
 		policy.ParamDockerAccess: "true", policy.ParamDeployRoot: "/srv/x", policy.ParamLogsMode: "broker",
 	}}
@@ -245,6 +254,7 @@ func TestRequireMCPSafeSetup_APersonIsUnaffected(t *testing.T) {
 }
 
 func TestPlansCreate_NodeSetupByMCPLearnsNothingOfASetupNodeWhenPolicyDenies(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t, func(c *Config) { c.MCPWritesEnabled = true })
 	var assistant domain.ID
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -264,6 +274,7 @@ func TestPlansCreate_NodeSetupByMCPLearnsNothingOfASetupNodeWhenPolicyDenies(t *
 }
 
 func TestSetupJob_AnMCPActorNeverRunsOnANodeThatAlreadyHasASetup(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t, func(c *Config) {
 		c.MCPWritesEnabled = true
 		c.Policy = everythingAllowed(t)
@@ -294,6 +305,7 @@ func TestSetupJob_AnMCPActorNeverRunsOnANodeThatAlreadyHasASetup(t *testing.T) {
 }
 
 func TestSetupJob_AnMCPActorRunsOnANodeWithoutASetup(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t, func(c *Config) {
 		c.MCPWritesEnabled = true
 		c.Policy = everythingAllowed(t)
@@ -322,6 +334,7 @@ func TestSetupJob_AnMCPActorRunsOnANodeWithoutASetup(t *testing.T) {
 }
 
 func TestAddSSHNode_AnMCPActorCannotStoreTextBesideTheScannedKey(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t, func(c *Config) {
 		c.MCPWritesEnabled = true
 		c.Policy = everythingAllowed(t)

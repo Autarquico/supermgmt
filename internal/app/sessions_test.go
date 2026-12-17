@@ -26,6 +26,7 @@ func (f *fixture) toolCapability(name string, available bool) {
 }
 
 func TestOpeningASessionIssuesItWithTheAdminConnectInfo(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	session, info, err := f.sessions(t).Open(context.Background(), f.caller(f.alice), f.node.ID, string(wire.ToolShell))
@@ -45,6 +46,7 @@ func TestOpeningASessionIssuesItWithTheAdminConnectInfo(t *testing.T) {
 }
 
 func TestOpeningASessionIsIdempotentUnderTheSameKey(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	first, _ := f.keyed(f.alice, "open-1", "h")
 	first.Idempotency.Respond = func(any, error) (int, []byte) { return 201, []byte(`{"data":"opened"}`) }
@@ -62,6 +64,7 @@ func TestOpeningASessionIsIdempotentUnderTheSameKey(t *testing.T) {
 }
 
 func TestOpeningRefusesWhatTheNodeCannotDo(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	s := f.sessions(t)
 	ctx, by := context.Background(), f.caller(f.alice)
@@ -81,6 +84,7 @@ func TestOpeningRefusesWhatTheNodeCannotDo(t *testing.T) {
 }
 
 func TestTheFirstEndWinsAndIsAuditedOnce(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	s := f.sessions(t)
 	ctx, by := context.Background(), f.caller(f.alice)
@@ -104,6 +108,7 @@ func TestTheFirstEndWinsAndIsAuditedOnce(t *testing.T) {
 }
 
 func TestOnlyTheOwnerOfASessionOnItsNodeCanEndIt(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	s := f.sessions(t)
 	ctx := context.Background()
@@ -120,6 +125,7 @@ func TestOnlyTheOwnerOfASessionOnItsNodeCanEndIt(t *testing.T) {
 }
 
 func TestSessionsLeftOpenAreAbandonedBySweep(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	s := f.sessions(t)
 	ctx, by := context.Background(), f.caller(f.alice)

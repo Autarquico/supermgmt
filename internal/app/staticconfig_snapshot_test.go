@@ -18,6 +18,7 @@ func (f *fixture) snapshot() (database.ConfigSnapshot, error) {
 }
 
 func TestActivateStoresTheExactSourceBytesWithTheReconcile(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	src := ConfigSources{Config: []byte("instance:\r\n  name: lab\n\xff"), Policy: []byte("version: 1\n")}
 
@@ -42,6 +43,7 @@ func TestActivateStoresTheExactSourceBytesWithTheReconcile(t *testing.T) {
 }
 
 func TestEveryActivationAdvancesTheGenerationEvenForIdenticalBytes(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	src := ConfigSources{Config: []byte("a: 1\n")}
@@ -56,6 +58,7 @@ func TestEveryActivationAdvancesTheGenerationEvenForIdenticalBytes(t *testing.T)
 }
 
 func TestActivateRefusesEmptyConfigurationBytes(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	err := f.reconciler(t).Activate(context.Background(), ConfigSources{}, fileEnvs(), nil)
@@ -67,6 +70,7 @@ func TestActivateRefusesEmptyConfigurationBytes(t *testing.T) {
 }
 
 func TestAFailingReconcileLeavesNoNewSnapshotAndTheOldOneIntact(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	good := ConfigSources{Config: []byte("good: 1\n")}
@@ -85,6 +89,7 @@ func TestAFailingReconcileLeavesNoNewSnapshotAndTheOldOneIntact(t *testing.T) {
 }
 
 func TestAFailingSnapshotRollsTheReconcileBack(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
 		_, err := tx.ExecContext(ctx, `CREATE TRIGGER inject_snapshot_failure BEFORE INSERT ON settings
@@ -110,6 +115,7 @@ func TestAFailingSnapshotRollsTheReconcileBack(t *testing.T) {
 }
 
 func TestReconcileAloneStoresNoSnapshot(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	mustf(t, f.reconciler(t).Reconcile(context.Background(), fileEnvs(), nil), "Reconcile")

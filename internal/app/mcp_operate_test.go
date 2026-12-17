@@ -55,6 +55,7 @@ func (f *fixture) mcpDecision(t *testing.T, action string) policy.Result {
 }
 
 func TestDefaultPolicy_McpOperateWritesWaitForApproval(t *testing.T) {
+	t.Parallel()
 	f, _, _ := newMCPOperateFixture(t, true)
 	for _, action := range mcpOperateWrites {
 		res := f.mcpDecision(t, action)
@@ -65,6 +66,7 @@ func TestDefaultPolicy_McpOperateWritesWaitForApproval(t *testing.T) {
 }
 
 func TestDefaultPolicy_McpProbeRunsWithoutApprovalOnceWritesAreOn(t *testing.T) {
+	t.Parallel()
 	on, _, _ := newMCPOperateFixture(t, true)
 	off, _, _ := newMCPOperateFixture(t, false)
 
@@ -75,6 +77,7 @@ func TestDefaultPolicy_McpProbeRunsWithoutApprovalOnceWritesAreOn(t *testing.T) 
 }
 
 func TestDefaultPolicy_McpWritesOffRefusesEveryGrantedWrite(t *testing.T) {
+	t.Parallel()
 	f, _, _ := newMCPOperateFixture(t, false)
 	for _, action := range mcpOperateWrites {
 		wantDenied(t, f.mcpDecision(t, action), smerr.ReasonMCPWritesDisabled, action)
@@ -82,6 +85,7 @@ func TestDefaultPolicy_McpWritesOffRefusesEveryGrantedWrite(t *testing.T) {
 }
 
 func TestDefaultPolicy_McpDoesNotGetAdminReach(t *testing.T) {
+	t.Parallel()
 	f, _, _ := newMCPOperateFixture(t, true)
 	for _, action := range []string{"node.shutdown", "backup.create", "node.tunnel.disable", "cloudflare.access_token.rotate", "node_route.expose"} {
 		if res := f.mcpDecision(t, action); res.Decision == policy.DecisionAllow {
@@ -91,6 +95,7 @@ func TestDefaultPolicy_McpDoesNotGetAdminReach(t *testing.T) {
 }
 
 func TestPlansCreate_SnapshotDeleteByMCPIsRefusedAndNothingIsStored(t *testing.T) {
+	t.Parallel()
 	f, assistant, _ := newMCPOperateFixture(t, true)
 	before := f.count("SELECT COUNT(*) FROM plans")
 
@@ -105,6 +110,7 @@ func TestPlansCreate_SnapshotDeleteByMCPIsRefusedAndNothingIsStored(t *testing.T
 }
 
 func TestPlansCreate_WritesOffStillStoresTheDeniedPlan(t *testing.T) {
+	t.Parallel()
 	f, assistant, _ := newMCPOperateFixture(t, false)
 
 	created, err := f.plans.Create(context.Background(), f.caller(assistant), f.reboot())
@@ -124,6 +130,7 @@ func (f *fixture) submitRebootAs(t *testing.T, identity domain.ID) Submission {
 }
 
 func TestCancel_AnMCPActorCancelsItsOwnJob(t *testing.T) {
+	t.Parallel()
 	f, assistant, _ := newMCPOperateFixture(t, true)
 	sub := f.submitRebootAs(t, assistant)
 
@@ -135,6 +142,7 @@ func TestCancel_AnMCPActorCancelsItsOwnJob(t *testing.T) {
 }
 
 func TestCancel_AnMCPActorCannotCancelAnotherIdentitysJob(t *testing.T) {
+	t.Parallel()
 	f, assistant, other := newMCPOperateFixture(t, true)
 	g := f.governance(t)
 	human, _ := f.submitReboot()
@@ -154,6 +162,7 @@ func TestCancel_AnMCPActorCannotCancelAnotherIdentitysJob(t *testing.T) {
 }
 
 func TestPlannableByMCP_ListsOnlyWhatTheGateWouldLetBePlanned(t *testing.T) {
+	t.Parallel()
 	var names []string
 	for _, spec := range PlannableByMCP() {
 		names = append(names, spec.Name)

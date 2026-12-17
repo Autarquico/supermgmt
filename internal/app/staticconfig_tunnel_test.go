@@ -10,6 +10,7 @@ import (
 )
 
 func TestReconcileNeverWritesTheTunnelFields(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	ctx := context.Background()

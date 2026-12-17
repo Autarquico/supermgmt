@@ -6,6 +6,7 @@ import (
 )
 
 func TestASensitiveKeyLeaksNoByteOfItsValue(t *testing.T) {
+	t.Parallel()
 	values := []string{"ab,DUMMYSECRET2;DUMMYSECRET3", "first DUMMYSECRET4", ",DUMMYSECRET5", "x&y=DUMMYSECRET6", `a"b'DUMMYSECRET7`, "}DUMMYSECRET8]", "]x"}
 	for _, value := range values {
 		env := redactedEnv([]string{"POSTGRES_PASSWORD=" + value, "API_TOKEN=" + value})
@@ -27,6 +28,7 @@ func TestASensitiveKeyLeaksNoByteOfItsValue(t *testing.T) {
 }
 
 func TestAURLPasswordIsMaskedWithOrWithoutAUser(t *testing.T) {
+	t.Parallel()
 	for _, url := range []string{"redis://:DUMMYPW@h:6379/0", "rediss://:DUMMYPW@h", "postgres://u:DUMMYPW@h/db"} {
 		got := redactedEnv([]string{"CACHE=" + url})[0]
 		if strings.Contains(got, "DUMMYPW") || !strings.HasPrefix(got, "CACHE=") {

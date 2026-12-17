@@ -61,6 +61,7 @@ func (p *probing) serviceNames(t *testing.T) map[string]string {
 }
 
 func TestProbeRecordsTheNodeAsObservations(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 
 	if err := p.run(ProbeFull); err != nil {
@@ -96,6 +97,7 @@ func TestProbeRecordsTheNodeAsObservations(t *testing.T) {
 }
 
 func TestProbeBeforeSetupConnectsAsTheAdminAccountAndAfterAsTheDedicatedOne(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	p.dialer.as("supermgmt")
 
@@ -110,6 +112,7 @@ func TestProbeBeforeSetupConnectsAsTheAdminAccountAndAfterAsTheDedicatedOne(t *t
 }
 
 func TestProbeAdvertisesMutatingCapabilitiesOnlyAfterSetup(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	p.dialer.as("supermgmt")
 
@@ -135,6 +138,7 @@ func capabilityMap(t *testing.T, p *probing, name string) database.NodeCapabilit
 }
 
 func TestProbeRetiresServicesThatDisappeared(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	mustf(t, p.run(ProbeFull), "first probe")
 	p.systemd.discovered.Services = p.systemd.discovered.Services[:1]
@@ -148,6 +152,7 @@ func TestProbeRetiresServicesThatDisappeared(t *testing.T) {
 }
 
 func TestAFailedDiscoveryKeepsWhatIsKnown(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	mustf(t, p.run(ProbeFull), "first probe")
 	p.docker.discoverErr = errors.New("docker.ps exploded")
@@ -165,6 +170,7 @@ func TestAFailedDiscoveryKeepsWhatIsKnown(t *testing.T) {
 }
 
 func TestAStatusProbeLeavesServicesAlone(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	mustf(t, p.run(ProbeFull), "full probe")
 	p.systemd.discovered.Services = nil
@@ -177,6 +183,7 @@ func TestAStatusProbeLeavesServicesAlone(t *testing.T) {
 }
 
 func TestAnUnreachableNodeIsMarkedOnceAndRecovers(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	node := p.dialer.as("admin")
 	node.down("probe", smerr.New(smerr.CodeNodeUnreachable, "", "connection refused"))
@@ -201,6 +208,7 @@ func TestAnUnreachableNodeIsMarkedOnceAndRecovers(t *testing.T) {
 }
 
 func TestAHostKeyMismatchMakesTheNodeUnreachable(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	p.dialer.as("admin").down("probe", smerr.New(smerr.CodeSSHHostKeyMismatch, "", "host key changed"))
 
@@ -212,6 +220,7 @@ func TestAHostKeyMismatchMakesTheNodeUnreachable(t *testing.T) {
 }
 
 func TestOnlyConnectivityFailuresChangeReachability(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	mustf(t, p.run(ProbeStatus), "first probe")
 	p.dialer.as("admin").reply("probe", "garbage that is not a probe")
@@ -227,6 +236,7 @@ func TestOnlyConnectivityFailuresChangeReachability(t *testing.T) {
 }
 
 func TestACancelledProbeDoesNotMarkTheNodeUnreachable(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -240,6 +250,7 @@ func TestACancelledProbeDoesNotMarkTheNodeUnreachable(t *testing.T) {
 }
 
 func TestAJobHandlerProbeWritesNothingOnceTheLeaseIsLost(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	fence := func(context.Context, database.Querier) error { return jobs.ErrLeaseLost }
 
@@ -254,6 +265,7 @@ func TestAJobHandlerProbeWritesNothingOnceTheLeaseIsLost(t *testing.T) {
 }
 
 func TestRetiredNodesAreNotProbed(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	p.inTx(func(ctx context.Context, tx *database.Tx) error {
 		node, err := database.GetNode(ctx, tx, p.node.ID)
@@ -273,6 +285,7 @@ func TestRetiredNodesAreNotProbed(t *testing.T) {
 }
 
 func TestTheLocalNodeIsProbedThroughTheLocalExecutor(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	localNode := newFakeNode(t).reply("probe", linuxProbe)
 	p.probe, _ = NewProber(p.cfg, Connector{Remote: p.dialer, Local: localNode}, fakeAdapters(p.systemd, p.docker))
@@ -308,6 +321,7 @@ func TestTheLocalNodeIsProbedThroughTheLocalExecutor(t *testing.T) {
 }
 
 func TestTheProbeJobHandlerRunsAFullProbeUnderItsLease(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	req := PlanRequest{Action: "node.probe", Target: domain.ResourceRef{Type: domain.ResourceNode, ID: p.node.ID}}
 	created, err := p.plans.Create(context.Background(), p.caller(p.alice), req)

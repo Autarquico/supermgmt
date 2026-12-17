@@ -33,6 +33,7 @@ func interruptAndRequeue(t *testing.T, f *fixture, job domain.ID) {
 }
 
 func TestAnInterruptedProbeIsRequeuedAndConverges(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	gate := make(chan struct{})
 	p.dialer.route(p.node.ID, newFakeNode(t).on("probe", func(templates.Command) (transport.Result, error) {
@@ -66,6 +67,7 @@ func TestAnInterruptedProbeIsRequeuedAndConverges(t *testing.T) {
 }
 
 func TestAnInterruptedSetupIsRequeuedAndConverges(t *testing.T) {
+	t.Parallel()
 	s := newSetting(t)
 	s.setupPlan(defaultSetup())
 	crashed := true
@@ -100,6 +102,7 @@ func TestAnInterruptedSetupIsRequeuedAndConverges(t *testing.T) {
 }
 
 func TestAnInterruptedApplyIsRequeuedAndConverges(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	res, err := n.inv.AddSSHNode(context.Background(), n.caller(n.admin), n.addRequest("web-9", "prod"))
 	mustf(t, err, "AddSSHNode")
@@ -127,6 +130,7 @@ func TestAnInterruptedApplyIsRequeuedAndConverges(t *testing.T) {
 }
 
 func TestTheLocalMachineIsDiscoveredThroughTheLocalExecutor(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	conn := Connector{Remote: p.dialer, Local: local.Executor{}}
 	prober, err := NewProber(p.cfg, conn, fakeAdapters(p.systemd, p.docker))

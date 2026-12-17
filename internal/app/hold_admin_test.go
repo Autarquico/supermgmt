@@ -8,6 +8,7 @@ import (
 )
 
 func TestTheAdminRecoveryOperationsAndCredentialRoutesPassTheHoldStampedWithTheirAction(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	hold := f.newHold()
 	f.setHold(true)

@@ -49,6 +49,7 @@ func (ts *tunnelSetting) api() CloudflareAPI {
 }
 
 func TestTunnelActionsAreRefusedAtSubmissionDuringTheRestoreHold(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.setHold(true)
 
@@ -66,6 +67,7 @@ func TestTunnelActionsAreRefusedAtSubmissionDuringTheRestoreHold(t *testing.T) {
 }
 
 func TestQueuedTunnelJobsAreNotClaimedDuringTheRestoreHold(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.plan()
 	ts.store.SetRestoreHold(true)
@@ -80,6 +82,7 @@ func TestQueuedTunnelJobsAreNotClaimedDuringTheRestoreHold(t *testing.T) {
 }
 
 func TestTunnelJobsThatRunDuringTheHoldMutateNothingInCloudflare(t *testing.T) {
+	t.Parallel()
 	setups := func() *tunnelSetting {
 		ts := newTunnelSetting(t)
 		ts.plan()
@@ -116,6 +119,7 @@ func TestTunnelJobsThatRunDuringTheHoldMutateNothingInCloudflare(t *testing.T) {
 // Every mutating method of the Cloudflare client the jobs use is gated; a
 // method added later with a mutating name is covered without editing this test.
 func TestEveryMutatingCloudflareCallIsGatedByTheHold(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.setHold(true)
 	gated := gateOnRestoreHold(nil, ts.db.Reader())
@@ -151,6 +155,7 @@ func TestEveryMutatingCloudflareCallIsGatedByTheHold(t *testing.T) {
 }
 
 func TestReconciliationRefusesToRunDuringTheHold(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.setHold(true)
 
@@ -162,6 +167,7 @@ func TestReconciliationRefusesToRunDuringTheHold(t *testing.T) {
 }
 
 func TestReconciliationOfAnUnchangedAccountFindsNothingAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before, snap := len(ts.cf.Mutations()), ts.cf.Snapshot()
 
@@ -176,6 +182,7 @@ func TestReconciliationOfAnUnchangedAccountFindsNothingAndChangesNothing(t *test
 }
 
 func TestReconciliationSeparatesVanishedFromRecreatedObjects(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ctx, api := context.Background(), ts.api()
 	snap := ts.cf.Snapshot()
@@ -224,6 +231,7 @@ func TestReconciliationSeparatesVanishedFromRecreatedObjects(t *testing.T) {
 }
 
 func TestReconciledMissingObjectIsRepairedByTheNextEnableRun(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ctx, api := context.Background(), ts.api()
 	app := ts.cf.Snapshot().Apps[0]
@@ -245,6 +253,7 @@ func TestReconciledMissingObjectIsRepairedByTheNextEnableRun(t *testing.T) {
 }
 
 func TestReconciledRecreatedObjectIsNotAdoptedByTheNextEnableRun(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ctx, api := context.Background(), ts.api()
 	tunnel := ts.cf.Snapshot().Tunnels[0]
@@ -269,6 +278,7 @@ func TestReconciledRecreatedObjectIsNotAdoptedByTheNextEnableRun(t *testing.T) {
 }
 
 func TestReconciliationOfInstanceObjects(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ctx, api := context.Background(), ts.api()
 	token := ts.cf.Snapshot().ServiceTokens[0]

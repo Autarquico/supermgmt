@@ -92,6 +92,7 @@ func (f *fixture) tokenRequest(scopes ...string) wire.CreateTokenRequest {
 }
 
 func TestCreatedTokenIsShownOnceAndStoredOnlyAsAHash(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 
@@ -119,6 +120,7 @@ func TestCreatedTokenIsShownOnceAndStoredOnlyAsAHash(t *testing.T) {
 }
 
 func TestIssuingCredentialsRefusesAnIdempotencyKeyAndStoresNoAnswer(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	keyed := f.caller(f.admin)
@@ -139,6 +141,7 @@ func TestIssuingCredentialsRefusesAnIdempotencyKeyAndStoresNoAnswer(t *testing.T
 }
 
 func TestTokenScopesOnlyNarrow(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	scoped := f.caller(f.admin)
@@ -175,6 +178,7 @@ func TestTokenScopesOnlyNarrow(t *testing.T) {
 }
 
 func TestTokenRequestsAreValidatedAtTheBorder(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	now := f.clock.Now()
@@ -196,6 +200,7 @@ func TestTokenRequestsAreValidatedAtTheBorder(t *testing.T) {
 }
 
 func TestCreatingATokenNeedsThePolicyToAllowIt(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 
@@ -208,6 +213,7 @@ func TestCreatingATokenNeedsThePolicyToAllowIt(t *testing.T) {
 }
 
 func TestRevokingATokenIsAuditedOnceAndGuardedForOthersTokens(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	issued, err := a.CreateToken(context.Background(), f.caller(f.admin), f.tokenRequest())
@@ -249,6 +255,7 @@ func withName(r wire.CreateTokenRequest, name string) wire.CreateTokenRequest {
 }
 
 func TestBootstrapWithoutOIDCCreatesTheAdminOnceAndInvalidatesOlderCodes(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)
@@ -287,6 +294,7 @@ func TestBootstrapWithoutOIDCCreatesTheAdminOnceAndInvalidatesOlderCodes(t *test
 }
 
 func TestBootstrapRefusesACodeOfAnotherKind(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)
@@ -297,6 +305,7 @@ func TestBootstrapRefusesACodeOfAnotherKind(t *testing.T) {
 }
 
 func TestAFailedExchangeKeepsTheCode(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)
@@ -311,6 +320,7 @@ func TestAFailedExchangeKeepsTheCode(t *testing.T) {
 }
 
 func TestBootstrapWithOIDCBindsTheLoggedInIdentityToAdmin(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	login := &scriptedLogin{claims: ada}
@@ -337,6 +347,7 @@ func TestBootstrapWithOIDCBindsTheLoggedInIdentityToAdmin(t *testing.T) {
 }
 
 func TestOIDCLoginCreatesAnIdentityWithoutRolesAndReusesIt(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, &scriptedLogin{claims: ada})
 	ctx := context.Background()
@@ -363,6 +374,7 @@ func TestOIDCLoginCreatesAnIdentityWithoutRolesAndReusesIt(t *testing.T) {
 }
 
 func TestADisabledIdentityCannotLogIn(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, &scriptedLogin{claims: ada})
 	session, _ := a.OIDCExchange(context.Background(), wire.OIDCExchangeRequest{Code: "c", State: "s", CodeVerifier: "v"})
@@ -377,6 +389,7 @@ func TestADisabledIdentityCannotLogIn(t *testing.T) {
 }
 
 func TestDeviceLoginReportsPendingThenCompletes(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	login := &scriptedLogin{claims: ada, poll: oidc.Pending{SlowDown: true}}
 	a := newAuth(t, f, login)
@@ -401,6 +414,7 @@ func TestDeviceLoginReportsPendingThenCompletes(t *testing.T) {
 }
 
 func TestOIDCEndpointsAreUnavailableWithoutOIDC(t *testing.T) {
+	t.Parallel()
 	a := newAuth(t, newFixture(t), nil)
 
 	_, err := a.OIDCStart(context.Background(), wire.OIDCStartRequest{RedirectURI: "r", CodeChallenge: "c"})
@@ -409,6 +423,7 @@ func TestOIDCEndpointsAreUnavailableWithoutOIDC(t *testing.T) {
 }
 
 func TestLogoutRevokesTheSessionItWasMadeWith(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, &scriptedLogin{claims: ada})
 	ctx := context.Background()
@@ -431,6 +446,7 @@ func TestLogoutRevokesTheSessionItWasMadeWith(t *testing.T) {
 }
 
 func TestLogoutRevokesTheAPITokenItWasMadeWith(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -452,6 +468,7 @@ func TestLogoutRevokesTheAPITokenItWasMadeWith(t *testing.T) {
 }
 
 func TestGrantBindsARoleAndIsQuietWhenAlreadyGranted(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -474,6 +491,7 @@ func TestGrantBindsARoleAndIsQuietWhenAlreadyGranted(t *testing.T) {
 }
 
 func TestScopeCovers(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		parent, child string
 		want          bool
@@ -497,6 +515,7 @@ func TestScopeCovers(t *testing.T) {
 }
 
 func TestRecoveryCodeIsIssuedWithAnAdminAndAPlainCodeStillIsNot(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -511,6 +530,7 @@ func TestRecoveryCodeIsIssuedWithAnAdminAndAPlainCodeStillIsNot(t *testing.T) {
 }
 
 func TestRecoveryCodeCreatesAnotherAdminOnceAndLeavesTheOldOne(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -536,6 +556,7 @@ func TestRecoveryCodeCreatesAnotherAdminOnceAndLeavesTheOldOne(t *testing.T) {
 }
 
 func TestRecoveryCodeIsRefusedWhenOIDCIsConfigured(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, &scriptedLogin{claims: ada})
 
@@ -548,6 +569,7 @@ func TestRecoveryCodeIsRefusedWhenOIDCIsConfigured(t *testing.T) {
 }
 
 func TestRecoveryCodeIssuedWithoutOIDCIsRefusedOnceOIDCIsConfigured(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	ctx := context.Background()
 	code, err := newAuth(t, f, nil).IssueBootstrapCode(ctx, 0, true)
@@ -574,6 +596,7 @@ func TestRecoveryCodeIssuedWithoutOIDCIsRefusedOnceOIDCIsConfigured(t *testing.T
 }
 
 func TestAPlainCodeIsNotExchangedWhileAnAdminExists(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)
@@ -592,6 +615,7 @@ func TestAPlainCodeIsNotExchangedWhileAnAdminExists(t *testing.T) {
 }
 
 func TestRecoveryIsMarkedInTheAuditTrail(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	a := newAuth(t, f, nil)
 	ctx := context.Background()
@@ -609,6 +633,7 @@ func TestRecoveryIsMarkedInTheAuditTrail(t *testing.T) {
 }
 
 func TestAPlainBootstrapIsNotMarkedAsRecovery(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.noAdmin()
 	a := newAuth(t, f, nil)

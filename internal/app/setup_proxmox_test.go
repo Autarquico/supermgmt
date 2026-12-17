@@ -73,6 +73,7 @@ func (ca pveCA) issue(t *testing.T, dns []string, ips ...string) tls.Certificate
 }
 
 func TestTLSServerNameIsTheFirstOfLocalhostLoopbackAndHostnameTheLeafNames(t *testing.T) {
+	t.Parallel()
 	ca := newPVECA(t)
 	layouts := []struct {
 		name string
@@ -298,6 +299,7 @@ func (ps *proxmoxSetting) setupProxmox() error {
 }
 
 func TestProxmoxSetupProvesTLSAndTheAPIBeforeRecordingAnything(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost", "pve1"}, "127.0.0.1")
 
 	mustf(t, ps.setupProxmox(), "setup --proxmox")
@@ -342,6 +344,7 @@ func TestProxmoxSetupProvesTLSAndTheAPIBeforeRecordingAnything(t *testing.T) {
 }
 
 func TestProxmoxSetupKeepsTheSecretOutOfTheAuditTrailAndEveryCommandLine(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	mustf(t, ps.setupProxmox(), "setup --proxmox")
 
@@ -358,6 +361,7 @@ func TestProxmoxSetupKeepsTheSecretOutOfTheAuditTrailAndEveryCommandLine(t *test
 }
 
 func TestProxmoxSetupRefusesACertificateThatDoesNotChainToTheHostsCA(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ps.serve(newPVECA(t).issue(t, []string{"localhost"})) // another CA signs the API certificate
 
@@ -373,6 +377,7 @@ func TestProxmoxSetupRefusesACertificateThatDoesNotChainToTheHostsCA(t *testing.
 }
 
 func TestProxmoxSetupRefusesACertificateThatNamesNoneOfTheCandidates(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"pve1.example.com"}, "10.0.0.2")
 
 	err := ps.setupProxmox()
@@ -390,6 +395,7 @@ func TestProxmoxSetupRefusesACertificateThatNamesNoneOfTheCandidates(t *testing.
 }
 
 func TestProxmoxSetupFailsWhenTheAPIRejectsTheToken(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ps.api = newPVEAPI(t, ps.api.cert, func() string { return "another token" })
 	ps.dialer.relay = ps.api.relay
@@ -406,6 +412,7 @@ func TestProxmoxSetupFailsWhenTheAPIRejectsTheToken(t *testing.T) {
 }
 
 func TestProxmoxSetupRefusesARoleItDidNotRecordEvenWithOurPrivileges(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	instance, err := database.GetInstance(context.Background(), ps.db.Reader())
 	mustf(t, err, "instance")
@@ -423,6 +430,7 @@ func TestProxmoxSetupRefusesARoleItDidNotRecordEvenWithOurPrivileges(t *testing.
 }
 
 func TestProxmoxSetupRepairsALostTokenAndKeepsTheStateOtherwise(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	mustf(t, ps.setupProxmox(), "first setup")
 
@@ -449,6 +457,7 @@ func TestProxmoxSetupRepairsALostTokenAndKeepsTheStateOtherwise(t *testing.T) {
 }
 
 func TestASetupWithoutProxmoxKeepsTheProxmoxState(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	mustf(t, ps.setupProxmox(), "setup --proxmox")
 	before, _ := ps.setupCapability()
@@ -463,6 +472,7 @@ func TestASetupWithoutProxmoxKeepsTheProxmoxState(t *testing.T) {
 }
 
 func TestProxmoxSetupOnAHostThatIsNotPVE9ChangesNothing(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ps.dialer.as("admin").reply(templates.PVEVersionStep+templates.SudoVariantSuffix, "pve-manager/8.4.1/abc\n")
 
@@ -475,6 +485,7 @@ func TestProxmoxSetupOnAHostThatIsNotPVE9ChangesNothing(t *testing.T) {
 }
 
 func TestProxmoxSetupNeedsAStoreAndALowerCaseNodeName(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ps.handler.secrets = nil
 	ps.setupPlan(proxmoxSetupParams())
@@ -489,6 +500,7 @@ func TestProxmoxSetupNeedsAStoreAndALowerCaseNodeName(t *testing.T) {
 }
 
 func TestSetupParameterProxmoxMustBeABoolean(t *testing.T) {
+	t.Parallel()
 	if _, err := parseSetupRequest(map[string]any{"proxmox": "yes"}); smerr.CodeOf(err) != smerr.CodeInvalidArgument {
 		t.Errorf("err = %v", err)
 	}
@@ -515,6 +527,7 @@ func (ps *proxmoxSetting) roleJournal() []string {
 }
 
 func TestProxmoxSetupRerunReusesTheRolesAFailedRunCreated(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	good := ps.api
 	ps.api = newPVEAPI(t, good.cert, func() string { return "another token" })
@@ -542,6 +555,7 @@ func TestProxmoxSetupRerunReusesTheRolesAFailedRunCreated(t *testing.T) {
 }
 
 func TestProxmoxSetupJournalsRolesWithoutShowingThemAsCapabilities(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	mustf(t, ps.setupProxmox(), "setup --proxmox")
 
@@ -562,6 +576,7 @@ func TestProxmoxSetupJournalsRolesWithoutShowingThemAsCapabilities(t *testing.T)
 }
 
 func TestSetupOfARetiredNodeIsRefusedSoItsTokenSlotStaysEmpty(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ctx := context.Background()
 	retire := func() {
@@ -583,6 +598,7 @@ func TestSetupOfARetiredNodeIsRefusedSoItsTokenSlotStaysEmpty(t *testing.T) {
 }
 
 func TestSetupApprovedBeforeTheNodeWasRetiredIsNeverClaimed(t *testing.T) {
+	t.Parallel()
 	ps := newProxmoxSetting(t, []string{"localhost"})
 	ctx := context.Background()
 	ps.setupPlan(proxmoxSetupParams())

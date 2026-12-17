@@ -13,6 +13,7 @@ import (
 )
 
 func TestEveryJobModeActionOnNodesAndServicesHasALockPlan(t *testing.T) {
+	t.Parallel()
 	for _, spec := range policy.Catalog() {
 		if spec.Mode != policy.ModeJob {
 			continue
@@ -27,6 +28,7 @@ func TestEveryJobModeActionOnNodesAndServicesHasALockPlan(t *testing.T) {
 }
 
 func TestPlanLocksFollowSpecSection20_5(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	node := domain.ResourceRef{Type: domain.ResourceNode, ID: f.node.ID}
 	service := domain.ResourceRef{Type: domain.ResourceService, ID: f.service.ID}
@@ -77,12 +79,14 @@ func TestPlanLocksFollowSpecSection20_5(t *testing.T) {
 }
 
 func TestPlanLocksOfAnUnknownJobTypeIsATypedError(t *testing.T) {
+	t.Parallel()
 	_, err := LockPlanner{}.PlanLocks(context.Background(), nil, jobs.Job{Type: "no.such.job"})
 
 	wantError(t, err, smerr.CodeInvalidArgument, smerr.ReasonUnknownAction)
 }
 
 func TestTwoRebootsOfTheSameNodeDoNotRunTogether(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	first := approvedReboot(f)
 	second := approvedReboot(f)

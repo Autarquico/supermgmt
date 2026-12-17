@@ -37,6 +37,7 @@ func (f *fixture) newHold() *HoldService {
 func isRestoreHold(err error) bool { return smerr.FromReason(smerr.ReasonRestoreHold, "").Is(err) }
 
 func TestHoldLoadReadsThePersistedValueAndFailsClosed(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	hold := f.newHold()
 	sub, _ := f.submitReboot()
@@ -79,6 +80,7 @@ func TestHoldLoadReadsThePersistedValueAndFailsClosed(t *testing.T) {
 }
 
 func TestHoldGuardEnumeratesItsExceptions(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	hold := f.newHold()
 	f.setHold(true)
@@ -119,6 +121,7 @@ func TestHoldGuardEnumeratesItsExceptions(t *testing.T) {
 // before anything is written, then that the same call is not the hold's
 // doing once the hold is lifted.
 func TestEveryServiceWriteIsRefusedDuringHold(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	auth := newAuth(t, n.fixture, nil)
 	sessions, err := NewSessions(n.cfg)
@@ -203,6 +206,7 @@ func TestEveryServiceWriteIsRefusedDuringHold(t *testing.T) {
 }
 
 func TestJobResolveAndPrincipalLessWritesPassDuringHold(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	governance, err := NewGovernance(f.cfg, f.store)
 	if err != nil {
@@ -229,6 +233,7 @@ func TestJobResolveAndPrincipalLessWritesPassDuringHold(t *testing.T) {
 }
 
 func TestRefusedKeyedRequestStoresNoRecordAndRunsOnceTheHoldIsLifted(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	by, runs := f.keyed(f.alice, "key-held", "hash-a")
 	f.setHold(true)
@@ -248,6 +253,7 @@ func TestRefusedKeyedRequestStoresNoRecordAndRunsOnceTheHoldIsLifted(t *testing.
 }
 
 func TestCompleteEndsTheHoldAuditedAndOpensTheClaimGate(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	hold := f.newHold()
 	sub, _ := f.submitReboot()
@@ -286,6 +292,7 @@ func TestCompleteEndsTheHoldAuditedAndOpensTheClaimGate(t *testing.T) {
 // reviewed and the transport guard (Hold.Guard on every write route) knows
 // what it is covering.
 func TestEveryWriteTransactionIsClassified(t *testing.T) {
+	t.Parallel()
 	classified := map[string]string{
 		"commit":                                "the shared write path; guards the hold itself",
 		"Prober.record":                         "observation write by the system (discovery), allowed during hold",

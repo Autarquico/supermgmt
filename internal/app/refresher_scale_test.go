@@ -43,6 +43,7 @@ func (p *probing) manyNodes(n int) {
 }
 
 func TestARefreshOfFiveHundredNodesKeepsTheProbesInFlightBounded(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	const nodes, workers = 500, 16
 	p.manyNodes(nodes)
@@ -71,6 +72,7 @@ func TestARefreshOfFiveHundredNodesKeepsTheProbesInFlightBounded(t *testing.T) {
 }
 
 func TestListingNeverWaitsForAHungProbe(t *testing.T) {
+	t.Parallel()
 	p := newProbing(t)
 	slow, release, started := hung(t)
 	p.dialer.route(p.node.ID, slow)

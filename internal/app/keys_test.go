@@ -104,6 +104,7 @@ func (k *keysFixture) stored() string {
 }
 
 func TestRotateMasterKeyWaitsForApprovalThenRewrapsThroughTheDatabase(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	ref, err := k.store.Put(ctx, "demo/token", audit.Secret("s3cret"), nil)
@@ -144,6 +145,7 @@ func TestRotateMasterKeyWaitsForApprovalThenRewrapsThroughTheDatabase(t *testing
 }
 
 func TestRetireKeyNeedsTheExternalBackupAcknowledgementAndRunsAfterApproval(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	oldID, _ := k.keys.Active()
@@ -172,6 +174,7 @@ func TestRetireKeyNeedsTheExternalBackupAcknowledgementAndRunsAfterApproval(t *t
 }
 
 func TestRetiringTheActiveKeyFailsTheApprovedJobAndIsAudited(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	active, _ := k.keys.Active()
 	res, err := k.km.RetireKey(context.Background(), k.caller(k.admin), wire.RetireKeyRequest{KEKID: active, ExternalBackupsHandled: true})
@@ -188,6 +191,7 @@ func TestRetiringTheActiveKeyFailsTheApprovedJobAndIsAudited(t *testing.T) {
 }
 
 func TestKeyOperationsRequireSecretWrite(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	nobody := k.caller(k.dave)
@@ -211,6 +215,7 @@ func TestKeyOperationsRequireSecretWrite(t *testing.T) {
 }
 
 func TestImportSecretWaitsStagedAndNeverLeaksTheValue(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	const value = "hunter2-value"
@@ -258,6 +263,7 @@ func TestImportSecretWaitsStagedAndNeverLeaksTheValue(t *testing.T) {
 }
 
 func TestImportedVersionsKeepIncreasingWhileOthersWait(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	first, err := k.km.ImportSecret(ctx, k.caller(k.admin), wire.ImportSecretRequest{Name: "demo/token", Value: "one"})
@@ -276,6 +282,7 @@ func TestImportedVersionsKeepIncreasingWhileOthersWait(t *testing.T) {
 }
 
 func TestAStagedImportSurvivesARotationAndIsActivatedUnderTheNewKey(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	imported, err := k.km.ImportSecret(ctx, k.caller(k.admin), wire.ImportSecretRequest{Name: "demo/token", Value: "kept"})
@@ -292,6 +299,7 @@ func TestAStagedImportSurvivesARotationAndIsActivatedUnderTheNewKey(t *testing.T
 }
 
 func TestRejectingOrCancellingAnImportDeletesTheStagedCiphertext(t *testing.T) {
+	t.Parallel()
 	ending := map[string]func(k *keysFixture, job domain.ID){
 		"rejection": func(k *keysFixture, job domain.ID) {
 			j := k.job(job)
@@ -332,6 +340,7 @@ func TestRejectingOrCancellingAnImportDeletesTheStagedCiphertext(t *testing.T) {
 }
 
 func TestAnApprovedImportActivatesOnlyWhatWasApproved(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	res, err := k.km.ImportSecret(context.Background(), k.caller(k.admin), wire.ImportSecretRequest{Name: "demo/token", Value: "approved"})
 	mustf(t, err, "import")
@@ -351,6 +360,7 @@ func TestAnApprovedImportActivatesOnlyWhatWasApproved(t *testing.T) {
 }
 
 func TestAnIdempotentImportStoresNoValueAndLeavesNoStagedCopyOnReplay(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	const value = "idempotent-value"
 	keyed := func() Caller {
@@ -382,6 +392,7 @@ func TestAnIdempotentImportStoresNoValueAndLeavesNoStagedCopyOnReplay(t *testing
 }
 
 func TestImportSecretRefusals(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	cases := map[string]wire.ImportSecretRequest{
@@ -401,6 +412,7 @@ func TestImportSecretRefusals(t *testing.T) {
 }
 
 func TestRotateSSHIdentityWaitsForApprovalThenReturnsNothingSecret(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	first, err := secrets.EnsureSSHIdentity(ctx, k.store)
@@ -429,6 +441,7 @@ func TestRotateSSHIdentityWaitsForApprovalThenReturnsNothingSecret(t *testing.T)
 }
 
 func TestExportKeyIsServedOnlyToLocalSocketCallersOfALocalInstance(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	local := newKeysFixture(t, config.ModeLocal)
 	id, _ := local.keys.Active()
@@ -469,6 +482,7 @@ func (k *keysFixture) exportRequested(kek domain.ID) *Submission {
 }
 
 func TestExportKeyIsRequestedThenExecutedOnceByTheSameIdentity(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	ctx := context.Background()
 	id, _ := k.keys.Active()
@@ -502,6 +516,7 @@ func TestExportKeyIsRequestedThenExecutedOnceByTheSameIdentity(t *testing.T) {
 }
 
 func TestAnotherIdentityCannotExecuteSomeoneElsesApprovedExport(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	id, _ := k.keys.Active()
 	k.mustRun(k.exportRequested(id))
@@ -522,6 +537,7 @@ func TestAnotherIdentityCannotExecuteSomeoneElsesApprovedExport(t *testing.T) {
 }
 
 func TestAnApprovedExportExpiresAfterTwentyFourHours(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	id, _ := k.keys.Active()
 	k.mustRun(k.exportRequested(id))
@@ -535,6 +551,7 @@ func TestAnApprovedExportExpiresAfterTwentyFourHours(t *testing.T) {
 }
 
 func TestAWeakPassphraseDoesNotSpendTheApprovedExport(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 	id, _ := k.keys.Active()
 	k.mustRun(k.exportRequested(id))
@@ -551,6 +568,7 @@ func TestAWeakPassphraseDoesNotSpendTheApprovedExport(t *testing.T) {
 }
 
 func TestAnExportNeedsAnExistingKey(t *testing.T) {
+	t.Parallel()
 	k := newKeysFixture(t, config.ModeLocal)
 
 	_, err := k.km.ExportKey(context.Background(), k.local(k.admin), wire.ExportKeyRequest{KEKID: k.ids.NewID()})
@@ -564,6 +582,7 @@ func TestAnExportNeedsAnExistingKey(t *testing.T) {
 }
 
 func TestSecretWritePlansReplayTheirParametersStrictly(t *testing.T) {
+	t.Parallel()
 	cases := map[string]secretWriteParams{
 		"unknown operation":      {Operation: "format_disk"},
 		"retire without ack":     {Operation: opRetireKey, KEKID: "01900000-0000-7000-8000-000000000001"},

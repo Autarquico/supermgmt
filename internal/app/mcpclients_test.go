@@ -133,6 +133,7 @@ func mcpcRemote(name, subject, clientID string) wire.RegisterMCPClientRequest {
 }
 
 func TestMCPClientsRegister_WaitsForApprovalAndCreatesNothingBefore(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	res, err := m.svc.Register(context.Background(), m.caller(m.admin), mcpcLocal("claude-code"))
@@ -147,6 +148,7 @@ func TestMCPClientsRegister_WaitsForApprovalAndCreatesNothingBefore(t *testing.T
 }
 
 func TestMCPClientsRegister_BorderValidation(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	tests := map[string]wire.RegisterMCPClientRequest{
 		"empty name":           mcpcLocal(""),
@@ -166,6 +168,7 @@ func TestMCPClientsRegister_BorderValidation(t *testing.T) {
 }
 
 func TestMCPClientsRegister_RemoteRefusedUnlessRemoteMCPIsEnabled(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	svc, err := NewMCPClients(f.cfg, f.store, MCPClientsOptions{Tokens: &countingMinter{}})
 	mustf(t, err, "NewMCPClients")
@@ -176,6 +179,7 @@ func TestMCPClientsRegister_RemoteRefusedUnlessRemoteMCPIsEnabled(t *testing.T) 
 }
 
 func TestMCPClientsRegister_OperatorMayNot(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	_, err := m.svc.Register(context.Background(), m.caller(m.alice), mcpcLocal("claude-code"))
@@ -184,6 +188,7 @@ func TestMCPClientsRegister_OperatorMayNot(t *testing.T) {
 }
 
 func TestMCPClientsRegister_AnMCPActorMayNotEvenWithEveryActionGranted(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t, func(c *Config) { c.Policy = everythingAllowed(t); c.MCPWritesEnabled = true })
 	var agent domain.ID
 	m.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -197,6 +202,7 @@ func TestMCPClientsRegister_AnMCPActorMayNotEvenWithEveryActionGranted(t *testin
 }
 
 func TestMCPClientsRegister_ADuplicateLiveNameIsRefused(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	m.register(mcpcLocal("claude-code"))
 
@@ -206,6 +212,7 @@ func TestMCPClientsRegister_ADuplicateLiveNameIsRefused(t *testing.T) {
 }
 
 func TestMCPClientsRegister_ANameClaimedByAnUnfinishedRegistrationIsRefused(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	_, err := m.svc.Register(context.Background(), m.caller(m.admin), mcpcLocal("claude-code"))
 	mustf(t, err, "first Register")
@@ -216,6 +223,7 @@ func TestMCPClientsRegister_ANameClaimedByAnUnfinishedRegistrationIsRefused(t *t
 }
 
 func TestMCPClientsRegister_TheCallersOwnKeyedRetryIsAReplayNotAClash(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	keyed := func() Caller {
 		by := m.caller(m.admin)
@@ -234,6 +242,7 @@ func TestMCPClientsRegister_TheCallersOwnKeyedRetryIsAReplayNotAClash(t *testing
 }
 
 func TestMCPClientsRegister_ARemoteTripleWithALiveClientIsRefused(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	m.register(mcpcRemote("web-a", "sub-1", "cid-1"))
 
@@ -249,6 +258,7 @@ func TestMCPClientsRegister_ARemoteTripleWithALiveClientIsRefused(t *testing.T) 
 }
 
 func TestMCPClientsList_ShowsStatesAndTheOAuthTripleOfRemoteClients(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	m.register(mcpcLocal("claude-code"))
 	m.register(mcpcRemote("web", "sub-1", "cid-1"))
@@ -269,6 +279,7 @@ func TestMCPClientsList_ShowsStatesAndTheOAuthTripleOfRemoteClients(t *testing.T
 }
 
 func TestMCPClientsList_RequiresIdentityRead(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	_, err := m.svc.List(context.Background(), m.caller(m.dave))
@@ -277,6 +288,7 @@ func TestMCPClientsList_RequiresIdentityRead(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_OnlyTheRequesterOnceAndOnlyPending(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 
@@ -297,6 +309,7 @@ func TestMCPClientsIssueToken_OnlyTheRequesterOnceAndOnlyPending(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_NeverStoresOrAuditsThePlaintext(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 
@@ -322,6 +335,7 @@ func TestMCPClientsIssueToken_NeverStoresOrAuditsThePlaintext(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_ConcurrentRequestsIssueOneToken(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 
@@ -357,6 +371,7 @@ func TestMCPClientsIssueToken_ConcurrentRequestsIssueOneToken(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_ClosesAfterTwentyFourHoursFromApproval(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 
@@ -376,6 +391,7 @@ func TestMCPClientsIssueToken_ClosesAfterTwentyFourHoursFromApproval(t *testing.
 }
 
 func TestMCPClientsIssueToken_ExpiryIsMandatoryAndAtMostAYear(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 	tests := map[string]time.Time{
@@ -395,6 +411,7 @@ func TestMCPClientsIssueToken_ExpiryIsMandatoryAndAtMostAYear(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_RefusesAnIdempotencyKey(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 	client := m.register(mcpcLocal("claude-code"))
 	by := m.caller(m.admin)
@@ -406,6 +423,7 @@ func TestMCPClientsIssueToken_RefusesAnIdempotencyKey(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_UnknownClient(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t)
 
 	_, err := m.issue(m.admin, "no-such-client", time.Hour)
@@ -414,6 +432,7 @@ func TestMCPClientsIssueToken_UnknownClient(t *testing.T) {
 }
 
 func TestMCPClientsDelete_AnMCPActorMayNotEvenWithEveryActionGranted(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixture(t, func(c *Config) { c.Policy = everythingAllowed(t); c.MCPWritesEnabled = true })
 	client := m.register(mcpcLocal("claude-code"))
 	var agent domain.ID
@@ -437,6 +456,7 @@ func mcpcOverHTTPS(name string) wire.RegisterMCPClientRequest {
 }
 
 func TestMCPClientsRegister_OverHTTPSRefusalsCreateNoPlan(t *testing.T) {
+	t.Parallel()
 	server := MCPClientsOptions{Tokens: &countingMinter{}, RemoteIssuer: mcpcIssuer, Mode: config.ModeServer, TokenOverHTTPS: true}
 	serverFlagOff := server
 	serverFlagOff.TokenOverHTTPS = false
@@ -472,6 +492,7 @@ func TestMCPClientsRegister_OverHTTPSRefusalsCreateNoPlan(t *testing.T) {
 }
 
 func TestMCPClientsRegister_OverHTTPSIsPartOfThePlanAndTheClient(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixtureWith(t, MCPClientsOptions{Tokens: &countingMinter{}, Mode: config.ModeServer, TokenOverHTTPS: true})
 
 	res, err := m.svc.Register(context.Background(), m.caller(m.admin), mcpcOverHTTPS("ops"))
@@ -497,6 +518,7 @@ func TestMCPClientsRegister_OverHTTPSIsPartOfThePlanAndTheClient(t *testing.T) {
 }
 
 func TestMCPClientsIssueToken_OverHTTPSTokensLiveAtMostNinetyDays(t *testing.T) {
+	t.Parallel()
 	m := newMCPClientsFixtureWith(t, MCPClientsOptions{Tokens: &countingMinter{}, Mode: config.ModeServer, TokenOverHTTPS: true})
 	client := m.register(mcpcOverHTTPS("ops"))
 

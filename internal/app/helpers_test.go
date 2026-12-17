@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -64,16 +63,8 @@ type fixture struct {
 
 func newFixture(t *testing.T, tweak ...func(*Config)) *fixture {
 	t.Helper()
-	ctx := context.Background()
 	clock := domaintest.NewFakeClock(epoch)
-	db, err := database.Open(ctx, filepath.Join(t.TempDir(), "sm.db"), database.Options{Clock: clock})
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	if err := db.Migrate(ctx); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
+	db := migratedDB(t, clock)
 	pol, err := policy.Default()
 	if err != nil {
 		t.Fatalf("Default policy: %v", err)

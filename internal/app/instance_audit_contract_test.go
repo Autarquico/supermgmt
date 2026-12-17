@@ -10,6 +10,7 @@ import (
 // TestPendingAudit_DecodesTheInstallerContract decodes the record the
 // installer writes (internal/installer pins the same golden byte for byte).
 func TestPendingAudit_DecodesTheInstallerContract(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "installer", "testdata", "pending_audit.golden.json"))
 	if err != nil {
 		t.Fatal(err)

@@ -57,6 +57,7 @@ func failedEnable(t *testing.T) (*tunnelSetting, database.TunnelObjects) {
 }
 
 func TestAVanishedRecordedObjectEndsTheEnableAsFailedAndANewSetupRepairsIt(t *testing.T) { // CODE-1, PROD-1, CODE-7
+	t.Parallel()
 	ts, old := failedEnable(t)
 
 	ops := ts.operations()
@@ -97,6 +98,7 @@ func TestAVanishedRecordedObjectEndsTheEnableAsFailedAndANewSetupRepairsIt(t *te
 }
 
 func TestDisableAbandonsAnEnableThatIsUnfinishedHaltedOrFailing(t *testing.T) { // PROD-1, CODE-1
+	t.Parallel()
 	tests := []struct {
 		name  string
 		setup bool // the node completed a plain setup before
@@ -179,6 +181,7 @@ func TestDisableAbandonsAnEnableThatIsUnfinishedHaltedOrFailing(t *testing.T) { 
 }
 
 func TestADisableOfANodeWithoutAnyEnableStillSaysThereIsNothingToDisable(t *testing.T) { // PROD-1: no regression
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.grantSetup()
 	ts.planDisable()
@@ -187,6 +190,7 @@ func TestADisableOfANodeWithoutAnyEnableStillSaysThereIsNothingToDisable(t *test
 }
 
 func TestARecreatedConflictHaltResumesWithoutResettingThePhaseStart(t *testing.T) { // CODE-4
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	started := ts.clock.Now()
 	var op database.TunnelOperation
@@ -223,6 +227,7 @@ func TestARecreatedConflictHaltResumesWithoutResettingThePhaseStart(t *testing.T
 }
 
 func TestAnOperatorWhoResolvesAConflictResumesTheSameOperation(t *testing.T) { // CODE-4
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	instance, err := database.GetInstance(context.Background(), ts.db.Reader())
 	mustf(t, err, "GetInstance")
@@ -243,6 +248,7 @@ func TestAnOperatorWhoResolvesAConflictResumesTheSameOperation(t *testing.T) { /
 }
 
 func TestTheLookupAfterAnAmbiguousCreateBacksOffThroughTheInjectedSleeper(t *testing.T) { // CODE-4
+	t.Parallel()
 	ts := newTunnelSetting(t, cffake.WithPropagationDelay(2))
 	ts.cf.Plan(func(m cffake.Mutation) cffake.Fault {
 		if m.Op == cffake.OpTunnelCreate {
@@ -262,6 +268,7 @@ func TestTheLookupAfterAnAmbiguousCreateBacksOffThroughTheInjectedSleeper(t *tes
 }
 
 func TestAnObjectThatStaysInvisibleAfterAnAmbiguousCreateIsRetriedNotHalted(t *testing.T) { // CODE-4
+	t.Parallel()
 	ts := newTunnelSetting(t, cffake.WithPropagationDelay(1000))
 	ts.cf.Plan(func(m cffake.Mutation) cffake.Fault {
 		if m.Op == cffake.OpTunnelCreate {
@@ -282,6 +289,7 @@ func TestAnObjectThatStaysInvisibleAfterAnAmbiguousCreateIsRetriedNotHalted(t *t
 }
 
 func TestTheNodeInstallIsPrecededByALeaseCheck(t *testing.T) { // CODE-5
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.chaos.onToken = func() { ts.clock.Advance(time.Minute) } // the lease expires after the last Cloudflare step
 	ts.plan()
@@ -297,6 +305,7 @@ func TestTheNodeInstallIsPrecededByALeaseCheck(t *testing.T) { // CODE-5
 }
 
 func TestAFinishedRotationOverwritesThePendingCredential(t *testing.T) { // CODE-8
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	ts.planRotation()
 
@@ -312,6 +321,7 @@ func TestAFinishedRotationOverwritesThePendingCredential(t *testing.T) { // CODE
 }
 
 func TestADisableResumedAfterTheDirectPathWasProvenProvesItAgain(t *testing.T) { // CODE-9
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	enable := ts.operations()[0]
 	ts.planDisable()
@@ -340,6 +350,7 @@ func TestADisableResumedAfterTheDirectPathWasProvenProvesItAgain(t *testing.T) {
 }
 
 func TestFindLastEnabledGathersTheObjectsOfFinishedEnablesUntilADisable(t *testing.T) { // CODE-10
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	objects := ts.operations()[0].Objects
 	last := func() database.TunnelOperation {
@@ -359,6 +370,7 @@ func TestFindLastEnabledGathersTheObjectsOfFinishedEnablesUntilADisable(t *testi
 }
 
 func TestRecreatingAVanishedInstancePolicyReattachesTheOwnedAccessApplications(t *testing.T) { // CODE-11
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	dead := ts.state().ServicePolicyID
 	client, ok := ts.chaos.CloudflareAPI.(*cloudflare.Client)
@@ -385,6 +397,7 @@ func TestRecreatingAVanishedInstancePolicyReattachesTheOwnedAccessApplications(t
 }
 
 func TestADisableThatCannotOpenItsRecordLeavesTheEnableUnabandoned(t *testing.T) { // CODE-13
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.inject("crash", 3)
 	ts.plan()
@@ -420,6 +433,7 @@ func TestADisableThatCannotOpenItsRecordLeavesTheEnableUnabandoned(t *testing.T)
 }
 
 func TestSetupConvergesWhenInstancePoliciesWereRemovedOutOfBand(t *testing.T) { // CODE-12
+	t.Parallel()
 	for _, tc := range []struct {
 		name            string
 		service, owners bool
@@ -448,6 +462,7 @@ func TestSetupConvergesWhenInstancePoliciesWereRemovedOutOfBand(t *testing.T) { 
 }
 
 func TestADisablePlanGoesStaleWhenTheNodeChangesBeforeTheClaim(t *testing.T) { // SEC-6
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	job := ts.planDisable()
 
@@ -462,6 +477,7 @@ func TestADisablePlanGoesStaleWhenTheNodeChangesBeforeTheClaim(t *testing.T) { /
 }
 
 func TestADisablePlanBindsTheNodeRevision(t *testing.T) { // SEC-6
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	created, err := ts.plans.Create(context.Background(), ts.caller(ts.admin), PlanRequest{Action: policy.ActionNodeTunnelDisable, Target: ts.nodeRef()})
 	mustf(t, err, "Create")
@@ -473,6 +489,7 @@ func TestADisablePlanBindsTheNodeRevision(t *testing.T) { // SEC-6
 }
 
 func TestATunnelPlanForANodeWhoseNameIsNoDNSLabelIsRefusedBeforeApproval(t *testing.T) { // PROD-4
+	t.Parallel()
 	for _, name := range []string{"web_1", "web.1", "web 1", strings.Repeat("a", 60)} {
 		t.Run(name, func(t *testing.T) {
 			ts := newTunnelSetting(t)
@@ -505,6 +522,7 @@ func TestATunnelPlanForANodeWhoseNameIsNoDNSLabelIsRefusedBeforeApproval(t *test
 // A setup without the tunnel on a tunnelled node would rewrite its setup record
 // without the tunnel while the node is still dialled through it: refused.
 func TestASetupWithoutTheTunnelOnATunnelledNodeIsRefused(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := len(ts.cf.Mutations())
 
@@ -546,6 +564,7 @@ func crashedAfterCreate(t *testing.T, op cffake.Op, cfOptions ...cffake.Option) 
 }
 
 func TestDisableTakesDownWhatTheAbandonedEnableCreatedButNeverRecorded(t *testing.T) { // EXT-3
+	t.Parallel()
 	tests := []struct {
 		name     string
 		op       cffake.Op
@@ -587,6 +606,7 @@ func TestDisableTakesDownWhatTheAbandonedEnableCreatedButNeverRecorded(t *testin
 }
 
 func TestDisableLooksAgainBeforeConcludingTheAbandonedEnableCreatedNothing(t *testing.T) { // EXT-3
+	t.Parallel()
 	tests := []struct {
 		name string
 		op   cffake.Op
@@ -611,6 +631,7 @@ func TestDisableLooksAgainBeforeConcludingTheAbandonedEnableCreatedNothing(t *te
 }
 
 func TestDisableOfAnEnableThatCreatedNothingFinishesAfterTheBackoff(t *testing.T) { // EXT-3
+	t.Parallel()
 	for _, phase := range []cffake.Op{cffake.OpTunnelCreate, cffake.OpAppCreate} {
 		t.Run(string(phase), func(t *testing.T) {
 			ts := crashedAfterCreate(t, phase)
@@ -641,6 +662,7 @@ func TestDisableOfAnEnableThatCreatedNothingFinishesAfterTheBackoff(t *testing.T
 }
 
 func TestDisableRecordsTheAdoptedTunnelBeforeItClosesTheRoute(t *testing.T) { // EXT-3
+	t.Parallel()
 	ts := crashedAfterCreate(t, cffake.OpTunnelCreate)
 	base := len(ts.cf.Mutations())
 
@@ -654,6 +676,7 @@ func TestDisableRecordsTheAdoptedTunnelBeforeItClosesTheRoute(t *testing.T) { //
 }
 
 func TestDisableRefusesWhenForeignObjectsSitNextToTheOneTheAbandonedEnableCreated(t *testing.T) { // EXT-3
+	t.Parallel()
 	instance := func(t *testing.T, ts *tunnelSetting) string {
 		instance, err := database.GetInstance(context.Background(), ts.db.Reader())
 		mustf(t, err, "GetInstance")
@@ -701,6 +724,7 @@ func TestDisableRefusesWhenForeignObjectsSitNextToTheOneTheAbandonedEnableCreate
 }
 
 func TestDisableLeavesAForeignDNSRecordOfTheHostnameAlone(t *testing.T) { // EXT-3
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	foreign := ts.cf.SeedDNSRecord(ts.hostname(), "elsewhere.example.test", "not ours")
 	ts.clock.Advance(time.Hour)
@@ -719,6 +743,7 @@ func TestDisableLeavesAForeignDNSRecordOfTheHostnameAlone(t *testing.T) { // EXT
 }
 
 func TestDisableLeavesAForeignAccessApplicationOfTheNameAlone(t *testing.T) { // EXT-3
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	instance, err := database.GetInstance(context.Background(), ts.db.Reader())
 	mustf(t, err, "GetInstance")

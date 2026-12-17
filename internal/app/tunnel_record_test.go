@@ -54,6 +54,7 @@ func cloudflareOps(f *cffake.Fake) []cffake.Op {
 // provisionCloudflare does the same over a tunnel_enrollments record as over the node's operation: the
 // order tunnel, ingress, Access application, DNS, with every ID recorded.
 func TestProvisionCloudflareOverAnEnrollmentRecord(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	r, rec := ts.enrollmentRun()
 
@@ -97,6 +98,7 @@ func TestProvisionCloudflareOverAnEnrollmentRecord(t *testing.T) {
 
 // The enrollment and the node's operation take the same Cloudflare steps.
 func TestEnrollmentAndOperationRecordsMutateCloudflareIdentically(t *testing.T) {
+	t.Parallel()
 	op := newTunnelSetting(t)
 	op.plan()
 	mustf(t, op.attempt(), "tunnel setup")
@@ -113,6 +115,7 @@ func TestEnrollmentAndOperationRecordsMutateCloudflareIdentically(t *testing.T) 
 
 // A conflicting object halts the enrollment and keeps its phase, as it halts an operation.
 func TestEnrollmentRecordHaltsOnAnOwnershipConflict(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	r, rec := ts.enrollmentRun()
 	ctx := context.Background()

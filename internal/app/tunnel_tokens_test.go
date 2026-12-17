@@ -9,6 +9,7 @@ import (
 )
 
 func TestTheDialerReadsTheRuntimeServiceTokenFromTheStoreAtDialTime(t *testing.T) {
+	t.Parallel()
 	store := newMemSecrets()
 	source := AccessTokens(store, testAccessToken)
 
@@ -30,6 +31,7 @@ func TestTheDialerReadsTheRuntimeServiceTokenFromTheStoreAtDialTime(t *testing.T
 }
 
 func TestACredentialReferenceThatIsNotASecretIsRefused(t *testing.T) {
+	t.Parallel()
 	if _, err := AccessTokens(newMemSecrets(), "env://X").AccessToken(context.Background()); smerr.CodeOf(err) != smerr.CodeInvalidArgument {
 		t.Errorf("err = %v, want INVALID_ARGUMENT", err)
 	}

@@ -40,6 +40,7 @@ func wantDenied(t *testing.T, res policy.Result, reason smerr.Reason, what strin
 }
 
 func TestMCPWritesOff_EveryNonQueryActionIsDenied(t *testing.T) {
+	t.Parallel()
 	c := gateCore(t, false)
 	for _, spec := range policy.Catalog() {
 		res := c.authorize(policy.Request{Actor: mcpActor, Action: spec.Name})
@@ -57,6 +58,7 @@ func TestMCPWritesOff_EveryNonQueryActionIsDenied(t *testing.T) {
 }
 
 func TestMCPWritesOff_HumansAreUnaffected(t *testing.T) {
+	t.Parallel()
 	c := gateCore(t, false)
 	for _, spec := range policy.Catalog() {
 		if _, gated := c.mcpGate(humanActor, spec.Name); gated {
@@ -69,6 +71,7 @@ func TestMCPWritesOff_HumansAreUnaffected(t *testing.T) {
 }
 
 func TestMCPForbiddenSet_HoldsWithWritesOnAndAWildcardGrant(t *testing.T) {
+	t.Parallel()
 	c := gateCore(t, true)
 	forbidden := []string{"token.create", "mcp_client.issue_token", "enrollment.create", "mcp_client.register", "mcp_client.delete", "identity.write", "role_binding.write"}
 	for _, spec := range policy.Catalog() {
@@ -85,6 +88,7 @@ func TestMCPForbiddenSet_HoldsWithWritesOnAndAWildcardGrant(t *testing.T) {
 }
 
 func TestMCPWritesOn_OrdinaryWritesGoToPolicy(t *testing.T) {
+	t.Parallel()
 	c := gateCore(t, true)
 
 	if res, gated := c.mcpGate(mcpActor, "node.reboot", "service.restart"); gated {
@@ -93,6 +97,7 @@ func TestMCPWritesOn_OrdinaryWritesGoToPolicy(t *testing.T) {
 }
 
 func TestMCPGovernance_IsGatedLikeEveryOtherWrite(t *testing.T) {
+	t.Parallel()
 	target := []policy.Target{{Ref: domain.ResourceRef{Type: domain.ResourceNode, ID: "n"}}}
 	off := gateCore(t, false)
 	on := gateCore(t, true)
