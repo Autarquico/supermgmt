@@ -71,6 +71,16 @@ func (f *fakeAPI) count(name string) int {
 	return f.calls[name]
 }
 
+func (f *fakeAPI) total() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := 0
+	for _, c := range f.calls {
+		n += c
+	}
+	return n
+}
+
 func (f *fakeAPI) hook(name string, fn func(ctx context.Context) error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -249,8 +259,8 @@ func (f *fakeAPI) CancelJob(ctx context.Context, id domain.ID, hash string) (wir
 	return wire.Job{ID: id, State: domain.JobCancelled}, err
 }
 
-func (f *fakeAPI) ResolveJob(context.Context, domain.ID, wire.ResolveRequest) (wire.Job, error) {
-	return wire.Job{}, nil
+func (f *fakeAPI) ResolveJob(ctx context.Context, _ domain.ID, _ wire.ResolveRequest) (wire.Job, error) {
+	return wire.Job{}, f.enter(ctx, "ResolveJob")
 }
 
 func (f *fakeAPI) ListEvents(ctx context.Context, _ wire.EventQuery) (wire.Page[wire.Event], error) {

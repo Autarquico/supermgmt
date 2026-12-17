@@ -88,16 +88,16 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 			heldOpen := func(ctx context.Context) error { <-keysDone; return hook(ctx) }
 			api.hook("GetNode", heldOpen)
 			api.hook("ListServices", heldOpen)
-			calls := func() int { return api.count("GetNode") + api.count("ListServices") }
 
 			var pending tea.Cmd
 			completesWithin(t, 10*time.Second, "opening a node that does not answer", func() {
-				pending = h.send(keyMsg("enter")) // two requests that never answer
+				pending = h.send(keyMsg("enter")) // GetNode and ListServices never answer
 			})
-			before := calls()
+			before := api.total()
+			cmds := flatten(pending)
 			replies := make(chan tea.Msg, 16)
 			var wg sync.WaitGroup
-			for _, c := range flatten(pending) {
+			for _, c := range cmds {
 				wg.Add(1)
 				go func() { defer wg.Done(); replies <- c() }()
 			}
@@ -110,8 +110,8 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 			})
 			releaseKeys()
 			wg.Wait()
-			if got := calls() - before; got != 2 {
-				t.Fatalf("the key presses called the API themselves: %d calls, want only the 2 the enter issued", got)
+			if got, want := api.total()-before, len(cmds); got != want {
+				t.Fatalf("the key presses called the API themselves: %d calls, want only the %d the enter's commands made", got, want)
 			}
 			close(replies)
 			for msg := range replies {
