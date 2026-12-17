@@ -20,6 +20,7 @@ func incarnationOf(n domain.Node) string { return incarnationOfNode(n) }
 // SEC-9: a guest that left and came back may be another guest under a reused
 // VMID, so it is a new incarnation and every plan made for the old one is stale.
 func TestProxmoxSyncAGuestThatLeftAndCameBackIsANewIncarnation(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	before := c.object("lxc/200")
@@ -52,6 +53,7 @@ func TestProxmoxSyncAGuestThatLeftAndCameBackIsANewIncarnation(t *testing.T) {
 
 // SEC-9: at dispatch the guest is read again and must be the one planned for.
 func TestPowerRefusesAGuestThatIsNotTheOnePlannedFor(t *testing.T) {
+	t.Parallel()
 	tests := map[string]func(*powerRig){
 		"vmid reused under another name": func(r *powerRig) {
 			r.fake.RemoveGuest(200)
@@ -90,6 +92,7 @@ func TestPowerRefusesAGuestThatIsNotTheOnePlannedFor(t *testing.T) {
 // SEC-13: the privilege is read for the guest's own path, so a pool the guest
 // has left cannot keep granting it.
 func TestPowerDoesNotTrustThePoolDiscoveryRemembers(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Revoke(pveTokenUser, "/", pveRole)
 	r.fake.Grant(pveTokenUser, "/pool/prod", pveRole, true) // the only source of power over guest 100
@@ -123,6 +126,7 @@ func (r *powerRig) canPower(t *testing.T, native string) bool {
 
 // SEC-14: a grant that does not propagate is still effective on its own path.
 func TestProxmoxSyncAdvertisesPowerFromANonPropagatingGrantOnTheGuest(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.fake.Revoke(pveTokenUser, "/", pveRole)
 	c.fake.SetRole("SMAudit", "VM.Audit", "Sys.Audit", "Datastore.Audit", "Pool.Audit")
@@ -142,6 +146,7 @@ func TestProxmoxSyncAdvertisesPowerFromANonPropagatingGrantOnTheGuest(t *testing
 
 // SEC-15: a provider that left the configuration can no longer power anything.
 func TestRemovingAProxmoxProviderRevokesPowerAndStalesItsPlans(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	before := r.providerRow()
 
@@ -166,6 +171,7 @@ func TestRemovingAProxmoxProviderRevokesPowerAndStalesItsPlans(t *testing.T) {
 }
 
 func TestRemovedProviderStillResolvesTheIntentsItAlreadyDispatched(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -181,6 +187,7 @@ func TestRemovedProviderStillResolvesTheIntentsItAlreadyDispatched(t *testing.T)
 // SEC-16: a sync that was already reading when the provider changed must not
 // write over the change.
 func TestProxmoxSyncInFlightDoesNotResurrectARemovedProvider(t *testing.T) {
+	t.Parallel()
 	var removeNow func()
 	c := newPVECluster(t, func(o *ProxmoxSyncOptions) {
 		token := o.Token
@@ -209,6 +216,7 @@ func TestProxmoxSyncInFlightDoesNotResurrectARemovedProvider(t *testing.T) {
 }
 
 func TestProxmoxSyncInFlightDoesNotApplyAReadMadeWithAnOldConfiguration(t *testing.T) {
+	t.Parallel()
 	var reconfigure func()
 	c := newPVECluster(t, func(o *ProxmoxSyncOptions) {
 		token := o.Token
@@ -246,6 +254,7 @@ func TestProxmoxSyncInFlightDoesNotApplyAReadMadeWithAnOldConfiguration(t *testi
 
 // SEC-10: a UPID outside the dispatch window is not recorded as the intent's task.
 func TestPowerDoesNotRecordATaskThatStartedOutsideTheDispatchWindow(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	stale := "UPID:pve2:000003E9:000003E9:00000001:vzstart:200:" + pveTokenID + ":"
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.Respond(200, `{"data":"`+stale+`"}`)})
@@ -262,6 +271,7 @@ func TestPowerDoesNotRecordATaskThatStartedOutsideTheDispatchWindow(t *testing.T
 
 // SEC-18: what PVE says about a failed task is shown, never the token.
 func TestPowerEvidenceNeverCarriesTheTokenOrControlSequences(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	token := r.tokenValue(t)
 	r.onSleep = func() {

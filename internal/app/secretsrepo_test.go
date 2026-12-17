@@ -22,6 +22,7 @@ func record(name string, version int, kek domain.ID) secrets.Record {
 }
 
 func TestSecretsRepoStoresVersionsAndReturnsTheLatestForVersionZero(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()
@@ -40,6 +41,7 @@ func TestSecretsRepoStoresVersionsAndReturnsTheLatestForVersionZero(t *testing.T
 }
 
 func TestSecretsRepoRefusesAVersionThatExistsOrSkipsAhead(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()
@@ -54,6 +56,7 @@ func TestSecretsRepoRefusesAVersionThatExistsOrSkipsAhead(t *testing.T) {
 }
 
 func TestSecretsRepoReportsAMissingSecretAsNotFound(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	_, err := NewSecretsRepo(f.db, f.clock).Get(context.Background(), "nope", 0)
@@ -64,6 +67,7 @@ func TestSecretsRepoReportsAMissingSecretAsNotFound(t *testing.T) {
 }
 
 func TestSecretsRepoSettingsAndReferencedKEKs(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()
@@ -87,6 +91,7 @@ func TestSecretsRepoSettingsAndReferencedKEKs(t *testing.T) {
 }
 
 func TestSecretsRepoPutSettingsIsAllOrNothing(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()
@@ -107,6 +112,7 @@ func TestSecretsRepoPutSettingsIsAllOrNothing(t *testing.T) {
 }
 
 func TestTheSSHIdentityIsGeneratedOnceThroughTheDatabaseRepoAndNeverStoredInTheClear(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()
@@ -154,6 +160,7 @@ func assertAbsentFromDatabaseFiles(t *testing.T, f *fixture, needles ...[]byte) 
 }
 
 func TestGeneratingTheInstanceIdentityIsAuditedOnceWithTheFingerprintOnly(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	repo := NewSecretsRepo(f.db, f.clock)
 	ctx := context.Background()

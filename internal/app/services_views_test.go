@@ -30,6 +30,7 @@ func (n *nodeFixture) addContainer(name string, metadata map[string]any) domain.
 }
 
 func TestContainersAreActionableOnlyWithDockerAccess(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	container := n.addContainer("web", nil)
 	ctx, by := context.Background(), n.caller(n.alice)
@@ -53,6 +54,7 @@ func TestContainersAreActionableOnlyWithDockerAccess(t *testing.T) {
 }
 
 func TestAContainerActionIsRefusedWithoutDockerAccess(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	container := n.addContainer("web", nil)
 	n.grantSetup("nginx.service")
@@ -63,6 +65,7 @@ func TestAContainerActionIsRefusedWithoutDockerAccess(t *testing.T) {
 }
 
 func TestAGoneServiceAdvertisesNoActions(t *testing.T) {
+	t.Parallel()
 	svc := domain.Service{Kind: string(domain.ServiceSystemdUnit), NativeID: "nginx.service", Status: database.StatusGone}
 	meta := setupMetaFor("nginx.service")
 
@@ -72,6 +75,7 @@ func TestAGoneServiceAdvertisesNoActions(t *testing.T) {
 }
 
 func TestContainersAreLockedByTheirComposeProjectOrThemselves(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	plain := n.addContainer("web", nil)
 
@@ -90,6 +94,7 @@ func TestContainersAreLockedByTheirComposeProjectOrThemselves(t *testing.T) {
 }
 
 func TestListProvidersShowsOnlyWhatTheCallerMayRead(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	visible, err := n.inv.ListProviders(context.Background(), n.caller(n.alice))
@@ -104,6 +109,7 @@ func TestListProvidersShowsOnlyWhatTheCallerMayRead(t *testing.T) {
 }
 
 func TestLogsOfABrokerNodeGoThroughTheBroker(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	meta := setupMetaFor("nginx.service")
 	meta.LogsMode = runtimes.LogsBroker
@@ -122,6 +128,7 @@ func TestLogsOfABrokerNodeGoThroughTheBroker(t *testing.T) {
 }
 
 func TestDirectActionsDoNotGoThroughPOSTPlans(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 
 	_, err := n.plans.Create(context.Background(), n.caller(n.admin), PlanRequest{

@@ -40,6 +40,7 @@ func (f *fixture) nodeNamed(name string) (domain.Node, bool) {
 }
 
 func TestReconcileCreatesTheEnvironmentsAndNodesOfTheFile(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	err := f.reconciler(t).Reconcile(context.Background(), fileEnvs(), []config.Provider{fileNode("edge-1", "10.1.0.1")})
@@ -67,6 +68,7 @@ func TestReconcileCreatesTheEnvironmentsAndNodesOfTheFile(t *testing.T) {
 }
 
 func TestReconcileIsQuietWhenNothingChanged(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	providers := []config.Provider{fileNode("edge-1", "10.1.0.1")}
@@ -83,6 +85,7 @@ func TestReconcileIsQuietWhenNothingChanged(t *testing.T) {
 }
 
 func TestAChangedEndpointBumpsTheRevisionAndStalesPlans(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	mustf(t, r.Reconcile(context.Background(), fileEnvs(), []config.Provider{fileNode("edge-1", "10.1.0.1")}), "first")
@@ -101,6 +104,7 @@ func TestAChangedEndpointBumpsTheRevisionAndStalesPlans(t *testing.T) {
 }
 
 func TestAChangedEnvironmentRiskBumpsItsRevision(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	mustf(t, r.Reconcile(context.Background(), fileEnvs(), nil), "first")
@@ -116,6 +120,7 @@ func TestAChangedEnvironmentRiskBumpsItsRevision(t *testing.T) {
 }
 
 func TestANodeThatLeftTheFileIsRetiredAndAPINodesAreUntouched(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	providers := []config.Provider{fileNode("edge-1", "10.1.0.1"), fileNode("edge-2", "10.1.0.2")}
@@ -136,6 +141,7 @@ func TestANodeThatLeftTheFileIsRetiredAndAPINodesAreUntouched(t *testing.T) {
 }
 
 func TestANodeThatReturnsToTheFileIsManagedAgain(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	r := f.reconciler(t)
 	providers := []config.Provider{fileNode("edge-1", "10.1.0.1")}
@@ -150,6 +156,7 @@ func TestANodeThatReturnsToTheFileIsManagedAgain(t *testing.T) {
 }
 
 func TestAFileCannotTakeOverANodeCreatedThroughTheAPI(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	err := f.reconciler(t).Reconcile(context.Background(), fileEnvs(), []config.Provider{fileNode("ssh-hosts", "10.1.0.9")})
@@ -160,6 +167,7 @@ func TestAFileCannotTakeOverANodeCreatedThroughTheAPI(t *testing.T) {
 }
 
 func TestAnErrorLeavesTheDatabaseUntouched(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	bad := fileNode("edge-1", "10.1.0.1")
 	bad.SSH.Environment = "nonexistent"

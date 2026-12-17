@@ -12,6 +12,7 @@ import (
 )
 
 func TestATunnelSetupPlanNamesTheCloudflareObjects(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	params := defaultSetup()
 	params["tunnel"] = "true"
@@ -41,6 +42,7 @@ func TestATunnelSetupPlanNamesTheCloudflareObjects(t *testing.T) {
 }
 
 func TestATunnelSetupPlanGoesStaleWhenTheConfiguredZoneChanges(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	params := defaultSetup()
 	params["tunnel"] = "true"
@@ -63,6 +65,7 @@ func TestATunnelSetupPlanGoesStaleWhenTheConfiguredZoneChanges(t *testing.T) {
 }
 
 func TestATunnelSetupPlanNamesTheHostnameTheJobDerivesNotTheStoredOne(t *testing.T) {
+	t.Parallel()
 	ts := newTunnelSetting(t)
 	ts.inTx(func(ctx context.Context, tx *database.Tx) error {
 		n, err := database.GetNode(ctx, tx, ts.node.ID)

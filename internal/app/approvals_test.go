@@ -11,6 +11,7 @@ import (
 )
 
 func TestJobStaysAwaitingUntilTheQuorumIsMet(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
@@ -38,6 +39,7 @@ func TestJobStaysAwaitingUntilTheQuorumIsMet(t *testing.T) {
 }
 
 func TestTheSameApproverCannotApproveTwice(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	if _, err := f.approve(f.bob, sub.Job); err != nil {
@@ -50,6 +52,7 @@ func TestTheSameApproverCannotApproveTwice(t *testing.T) {
 }
 
 func TestRequesterCannotApproveOwnPlanUnlessAllowed(t *testing.T) {
+	t.Parallel()
 	t.Run("forbidden by default", func(t *testing.T) {
 		f := newFixture(t)
 		sub, _ := f.submitReboot()
@@ -79,6 +82,7 @@ func TestRequesterCannotApproveOwnPlanUnlessAllowed(t *testing.T) {
 }
 
 func TestApproverWithoutApprovalPermissionIsDeniedAndAudited(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
@@ -91,6 +95,7 @@ func TestApproverWithoutApprovalPermissionIsDeniedAndAudited(t *testing.T) {
 }
 
 func TestSystemAndMCPIdentitiesCanNeverApprove(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	var system, mcp domain.ID
 	f.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -111,6 +116,7 @@ func TestSystemAndMCPIdentitiesCanNeverApprove(t *testing.T) {
 }
 
 func TestDecisionOnADifferentPlanHashIsStale(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
@@ -121,6 +127,7 @@ func TestDecisionOnADifferentPlanHashIsStale(t *testing.T) {
 }
 
 func TestRejectionFailsTheJobAsRejected(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
@@ -140,6 +147,7 @@ func TestRejectionFailsTheJobAsRejected(t *testing.T) {
 }
 
 func TestRejectionIsAcceptedOnAQueuedJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	queued := f.approveToQuorum(sub.Job)
@@ -155,6 +163,7 @@ func TestRejectionIsAcceptedOnAQueuedJob(t *testing.T) {
 }
 
 func TestApprovingAJobThatIsNotAwaitingIsAnInvalidTransition(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	queued := f.approveToQuorum(sub.Job)
@@ -165,6 +174,7 @@ func TestApprovingAJobThatIsNotAwaitingIsAnInvalidTransition(t *testing.T) {
 }
 
 func TestApprovalAfterPlanExpiryFailsTheJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.clock.Advance(24 * time.Hour)
@@ -179,6 +189,7 @@ func TestApprovalAfterPlanExpiryFailsTheJob(t *testing.T) {
 }
 
 func TestApprovalWithRevokedCredentialFails(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.creds.set("token-"+f.bob.String(), CredentialRevoked)

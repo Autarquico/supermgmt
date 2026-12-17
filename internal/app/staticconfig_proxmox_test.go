@@ -31,6 +31,7 @@ func (f *fixture) pveProvider() (domain.Provider, bool) {
 }
 
 func TestReconcileCreatesTheStaticProxmoxProviderWithWhatDiscoveryNeeds(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	mustf(t, f.reconciler(t).Reconcile(context.Background(), nil, []config.Provider{filePVE("https://pve.lan:8006")}), "Reconcile")
@@ -54,6 +55,7 @@ func TestReconcileCreatesTheStaticProxmoxProviderWithWhatDiscoveryNeeds(t *testi
 }
 
 func TestReconcileLeavesAnUnchangedProxmoxProviderAloneAndBumpsTheRevisionOnAChange(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	ctx := context.Background()
 	mustf(t, f.reconciler(t).Reconcile(ctx, nil, []config.Provider{filePVE("https://pve.lan:8006")}), "first")
@@ -73,6 +75,7 @@ func TestReconcileLeavesAnUnchangedProxmoxProviderAloneAndBumpsTheRevisionOnACha
 }
 
 func TestReconcileDoesNotResetTheObservedStatusOfAProxmoxProvider(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	ctx := context.Background()
 	mustf(t, f.reconciler(t).Reconcile(ctx, nil, []config.Provider{filePVE("https://pve.lan:8006")}), "first")
@@ -91,6 +94,7 @@ func TestReconcileDoesNotResetTheObservedStatusOfAProxmoxProvider(t *testing.T) 
 }
 
 func TestReconcileStopsAProxmoxProviderThatLeftTheFileAndRestoresItWhenItReturns(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	ctx := context.Background()
 	mustf(t, f.reconciler(t).Reconcile(ctx, nil, []config.Provider{filePVE("https://pve.lan:8006")}), "first")
@@ -111,6 +115,7 @@ func TestReconcileStopsAProxmoxProviderThatLeftTheFileAndRestoresItWhenItReturns
 }
 
 func TestReconcileRefusesAProxmoxProviderWhoseNameBelongsToAnotherProvider(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	taken := filePVE("https://pve.lan:8006")
 	taken.Proxmox.Name = f.provider.Name // created through the API in the fixture

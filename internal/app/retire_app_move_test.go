@@ -10,6 +10,7 @@ import (
 )
 
 func TestTokenRotationAndExposeBuildOnANodeWithRoutesWithNoAppMoveGuard(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	ctx, by := context.Background(), rs.caller(rs.admin)
@@ -23,6 +24,7 @@ func TestTokenRotationAndExposeBuildOnANodeWithRoutesWithNoAppMoveGuard(t *testi
 }
 
 func TestTunnelDisableOnANodeWithRoutesIsRefusedForTheRoutesAndNotForAnAppMove(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 

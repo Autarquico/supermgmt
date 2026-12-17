@@ -11,6 +11,7 @@ import (
 )
 
 func TestLocalSocketCredentialsAreAlwaysActive(t *testing.T) {
+	t.Parallel()
 	state, err := LocalSocketCredentials{}.Status(context.Background(), domain.CredentialContext{Kind: domain.CredentialLocalSocket})
 
 	if err != nil || state != CredentialActive {
@@ -19,6 +20,7 @@ func TestLocalSocketCredentialsAreAlwaysActive(t *testing.T) {
 }
 
 func TestLocalSocketCredentialsRefuseKindsWithoutAStore(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []domain.CredentialKind{
 		domain.CredentialSession, domain.CredentialAPIToken, domain.CredentialMCPToken,
 		domain.CredentialOAuthAccessToken, domain.CredentialGitHubOIDC,
@@ -30,6 +32,7 @@ func TestLocalSocketCredentialsRefuseKindsWithoutAStore(t *testing.T) {
 }
 
 func TestStateErrorMapsEveryStateAndFailsClosedOnUnknownOnes(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		state  CredentialState
 		code   smerr.Code
@@ -48,6 +51,7 @@ func TestStateErrorMapsEveryStateAndFailsClosedOnUnknownOnes(t *testing.T) {
 }
 
 func TestACredentialLookupFailureIsNotMistakenForARevocation(t *testing.T) {
+	t.Parallel()
 	broken := errors.New("disk on fire")
 	f := newFixture(t, func(c *Config) { c.Credentials = failingCredentials{broken} })
 
@@ -65,6 +69,7 @@ func (f failingCredentials) Status(context.Context, domain.CredentialContext) (C
 }
 
 func TestNewServicesRejectIncompleteConfig(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	incomplete := []func(*Config){
 		func(c *Config) { c.DB = nil },

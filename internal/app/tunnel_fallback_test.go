@@ -59,6 +59,7 @@ func (ts *tunnelSetting) wantStillThroughTheTunnel(before domain.Node) {
 }
 
 func TestASetupOverAHealthyTunnelNeverFallsBackToDirect(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	dials := ts.directAdminDials()
 
@@ -74,6 +75,7 @@ func TestASetupOverAHealthyTunnelNeverFallsBackToDirect(t *testing.T) {
 }
 
 func TestARerunRepairsABrokenConnectorOverDirectSSHAndVerifiesOverTheTunnel(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := ts.currentNode()
 	dials := ts.directAdminDials()
@@ -114,6 +116,7 @@ func TestARerunRepairsABrokenConnectorOverDirectSSHAndVerifiesOverTheTunnel(t *t
 }
 
 func TestAnAccessDenialOrAnAuthenticationFailureOverTheTunnelDoesNotFallBack(t *testing.T) {
+	t.Parallel()
 	tests := map[string]error{
 		"Access denied": smerr.New(smerr.CodeNodeUnreachable, "",
 			"Cloudflare Access did not admit the service token for "+"ssh-web-1.example.test"+": check that the token is in the application's service policy"),
@@ -145,6 +148,7 @@ func TestAnAccessDenialOrAnAuthenticationFailureOverTheTunnelDoesNotFallBack(t *
 }
 
 func TestAFallbackWithTheDirectRouteAlsoDownNamesBothPaths(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := ts.currentNode()
 	ts.dialer.route(ts.node.ID, failingNode(t, smerr.New(smerr.CodeNodeUnreachable, "", "ssh dial: connection refused")))
@@ -163,6 +167,7 @@ func TestAFallbackWithTheDirectRouteAlsoDownNamesBothPaths(t *testing.T) {
 }
 
 func TestAFallbackRefusesAHostKeyThatDoesNotMatchOnTheDirectRoute(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := ts.currentNode()
 	direct := failingNode(t, smerr.New(smerr.CodeSSHHostKeyMismatch, "", "ssh host key does not match the pinned key"))
@@ -183,6 +188,7 @@ func TestAFallbackRefusesAHostKeyThatDoesNotMatchOnTheDirectRoute(t *testing.T) 
 }
 
 func TestAFallbackWhoseKeyTheDirectRouteRejectsSaysItCameFromDirectSSH(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := ts.currentNode()
 	rejected := smerr.Wrap(ssh.AuthRejected(errors.New("ssh: unable to authenticate")), smerr.CodeNodeUnreachable, "",
@@ -201,6 +207,7 @@ func TestAFallbackWhoseKeyTheDirectRouteRejectsSaysItCameFromDirectSSH(t *testin
 }
 
 func TestARepairedInstallThatFailsVerificationOverTheTunnelIsNotCommitted(t *testing.T) {
+	t.Parallel()
 	ts := newEnabledTunnel(t)
 	before := ts.currentNode()
 	enabled := len(ts.events(eventTunnelEnabled))
@@ -221,6 +228,7 @@ func TestARepairedInstallThatFailsVerificationOverTheTunnelIsNotCommitted(t *tes
 }
 
 func TestOnlyATunnelSetupOfACommittedCloudflareNodeMayFallBack(t *testing.T) {
+	t.Parallel()
 	run := &tunnelRun{}
 	tunnelled := domain.Node{Endpoint: domain.NodeEndpoint{Transport: domain.TransportCloudflare}}
 	cancelled, cancel := context.WithCancel(context.Background())

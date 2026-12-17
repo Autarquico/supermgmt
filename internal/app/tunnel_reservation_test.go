@@ -38,6 +38,7 @@ func releaseName(t *testing.T, f *fixture, id domain.ID) {
 }
 
 func TestAnOpenEnrollmentReservesItsNameAgainstAnOrdinaryAdd(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	id := holdName(t, n.fixture, "edge-9")
 	nodes := len(mustNodes(t, n.fixture))
@@ -56,6 +57,7 @@ func TestAnOpenEnrollmentReservesItsNameAgainstAnOrdinaryAdd(t *testing.T) {
 }
 
 func TestRequireNameFreeIgnoresTheEnrollmentThatBecomesTheNode(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	id := holdName(t, n.fixture, "edge-9")
 	ctx, q := context.Background(), n.db.Reader()
@@ -77,6 +79,7 @@ func TestRequireNameFreeIgnoresTheEnrollmentThatBecomesTheNode(t *testing.T) {
 }
 
 func TestAJoinTokenEnrollmentSkipsAnOpenEnrollmentsName(t *testing.T) {
+	t.Parallel()
 	e := newEnrollmentFixture(t)
 	holdName(t, e.fixture, "edge-1")
 	issued := e.issue(wire.EnrollmentRequest{MaxNodes: 1})
@@ -94,6 +97,7 @@ func TestAJoinTokenEnrollmentSkipsAnOpenEnrollmentsName(t *testing.T) {
 
 // Repairing the instance policies also re-attaches the Access application of an enrollment that has no node.
 func TestPolicyRepairCoversTheAccessApplicationOfAnOpenEnrollment(t *testing.T) {
+	t.Parallel()
 	ts, r, _ := provisionedEnrollment(t)
 	ctx := context.Background()
 	state := ts.state()
@@ -119,6 +123,7 @@ func TestPolicyRepairCoversTheAccessApplicationOfAnOpenEnrollment(t *testing.T) 
 }
 
 func TestAnOpenEnrollmentReservesTheLocalProviderName(t *testing.T) {
+	t.Parallel()
 	n := newNodeFixture(t)
 	holdName(t, n.fixture, "local")
 	res, err := n.inv.RegisterLocal(context.Background(), n.caller(n.admin))
@@ -143,6 +148,7 @@ func TestAnOpenEnrollmentReservesTheLocalProviderName(t *testing.T) {
 }
 
 func TestTheStaticReconcilerReportsAnEnrollmentsNameAsTheEntrysConflict(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := holdName(t, f, "edge-9")
 
@@ -163,6 +169,7 @@ func TestTheStaticReconcilerReportsAnEnrollmentsNameAsTheEntrysConflict(t *testi
 }
 
 func TestAnEnrollmentStillCommitsAfterRefusedAttemptsOnItsName(t *testing.T) {
+	t.Parallel()
 	es := newEnrollSetting(t)
 	view, key := es.scannedEnrollment()
 

@@ -212,6 +212,7 @@ func evidenceOf(t *testing.T, in jobs.Intent) (jobs.Evidence, taskFingerprint) {
 }
 
 func TestPowerDeadlinesAreHandlerConstants(t *testing.T) {
+	t.Parallel()
 	for verb, want := range map[string]time.Duration{
 		"start": 5 * time.Minute, "shutdown": 5 * time.Minute, "reboot": 5 * time.Minute, "stop": 2 * time.Minute,
 	} {
@@ -225,6 +226,7 @@ func TestPowerDeadlinesAreHandlerConstants(t *testing.T) {
 }
 
 func TestPowerStartRecordsTheIntentThenTheTaskAndSucceeds(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 
 	job, err := r.run("lxc/200", "start")
@@ -267,6 +269,7 @@ func TestPowerStartRecordsTheIntentThenTheTaskAndSucceeds(t *testing.T) {
 }
 
 func TestPowerUPIDIsPersistedBeforeThePollingStarts(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.fake.Inject(pvefake.Rule{Method: "GET", PathSuffix: "/status", Fault: pvefake.Hang()}) // the first poll never answers
 	ctx, kill := context.WithCancel(context.Background())
@@ -300,6 +303,7 @@ func (r *powerRig) onlyJob() jobs.Job {
 }
 
 func TestPowerUncertainPostIsNeverRetried(t *testing.T) {
+	t.Parallel()
 	for name, fault := range map[string]pvefake.Fault{
 		"connection dropped after the work": pvefake.DropAfter(),
 		"connection dropped before":         pvefake.DropBefore(),
@@ -330,6 +334,7 @@ func TestPowerUncertainPostIsNeverRetried(t *testing.T) {
 }
 
 func TestReconcileProxmoxCorrelationOne(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -350,6 +355,7 @@ func TestReconcileProxmoxCorrelationOne(t *testing.T) {
 }
 
 func TestReconcileProxmoxFailedTaskFailsTheJob(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -366,6 +372,7 @@ func TestReconcileProxmoxFailedTaskFailsTheJob(t *testing.T) {
 }
 
 func TestReconcileProxmoxCorrelationNoneHoldsTheJob(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropBefore()})
 	job, _ := r.run("lxc/200", "start")
@@ -392,6 +399,7 @@ func (r *powerRig) startFromAnotherClient(t *testing.T) {
 }
 
 func TestReconcileProxmoxCorrelationManyHoldsTheJob(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -410,6 +418,7 @@ func TestReconcileProxmoxCorrelationManyHoldsTheJob(t *testing.T) {
 // SEC-11: an identical task that existed before the dispatch is not this
 // dispatch's task, even when the POST's answer was lost and the window holds both.
 func TestReconcileProxmoxIgnoresAnIdenticalTaskFromBeforeTheDispatch(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.startFromAnotherClient(t) // earlier task, same guest, type and token
 	earlier := r.fake.Tasks()[0].UPID
@@ -428,6 +437,7 @@ func TestReconcileProxmoxIgnoresAnIdenticalTaskFromBeforeTheDispatch(t *testing.
 }
 
 func TestReconcileProxmoxWithoutABaselineCannotRuleOutAnEarlierTask(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -453,6 +463,7 @@ func (r *powerRig) tokenValue(t *testing.T) string {
 }
 
 func TestReconcileProxmoxRunningTaskPastDeadlineIsNeitherReconciledNorResolvable(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/start", Fault: pvefake.DropAfter()})
 	job, _ := r.run("lxc/200", "start")
@@ -491,6 +502,7 @@ func (r *powerRig) resolve(req jobs.ResolveRequest) (jobs.Job, error) {
 }
 
 func TestPowerDefiniteRejectionFailsTheJobAndSettlesTheIntent(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{
 		Method: "POST", PathSuffix: "/status/start",
@@ -514,6 +526,7 @@ func TestPowerDefiniteRejectionFailsTheJobAndSettlesTheIntent(t *testing.T) {
 }
 
 func TestPowerFollowsAGuestThatMigratedSinceDiscovery(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.MigrateGuest(100, "pve2") // discovery still says pve1
 
@@ -530,6 +543,7 @@ func TestPowerFollowsAGuestThatMigratedSinceDiscovery(t *testing.T) {
 }
 
 func TestPowerUncertainOnAGuestThatMigratedIsCorrelatedAcrossTheCluster(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "POST", PathSuffix: "/status/stop", Fault: pvefake.DropAfter()})
 	job, _ := r.run("qemu/100", "stop")
@@ -549,6 +563,7 @@ func TestPowerUncertainOnAGuestThatMigratedIsCorrelatedAcrossTheCluster(t *testi
 }
 
 func TestPowerRechecksThePermissionBeforeDispatching(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Revoke(pveTokenUser, "/", pveRole) // after discovery advertised the capability
 
@@ -567,6 +582,7 @@ func TestPowerRechecksThePermissionBeforeDispatching(t *testing.T) {
 }
 
 func TestPowerPermissionRecheckUsesTheNearestListedAncestor(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Revoke(pveTokenUser, "/", pveRole)
 	r.fake.Grant(pveTokenUser, "/vms/200", pveRole, true) // only the guest, not /vms
@@ -579,6 +595,7 @@ func TestPowerPermissionRecheckUsesTheNearestListedAncestor(t *testing.T) {
 }
 
 func TestPowerTaskThatEndsWithAnErrorFailsTheJobFromTheHandler(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	r.onSleep = func() { r.fake.FinishTask(r.fake.Tasks()[0].UPID, "start failed: exit code 255") }
 
@@ -595,6 +612,7 @@ func TestPowerTaskThatEndsWithAnErrorFailsTheJobFromTheHandler(t *testing.T) {
 }
 
 func TestPowerWaitsForARunningTaskUntilItStops(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t, pvefake.WithManualTasks())
 	sleeps := 0
 	r.onSleep = func() {
@@ -611,6 +629,7 @@ func TestPowerWaitsForARunningTaskUntilItStops(t *testing.T) {
 }
 
 func TestPowerGivesUpAtTheVerbsDeadlineAndLeavesTheTaskTracked(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		native, verb string
 		deadline     time.Duration
@@ -640,6 +659,7 @@ func TestPowerGivesUpAtTheVerbsDeadlineAndLeavesTheTaskTracked(t *testing.T) {
 }
 
 func TestPowerShutdownTimeoutIsBelowTheDeadline(t *testing.T) {
+	t.Parallel()
 	for _, verb := range []string{"shutdown", "reboot"} {
 		r := newPowerRig(t)
 		if _, err := r.run("qemu/100", verb); err != nil {
@@ -658,6 +678,7 @@ func TestPowerShutdownTimeoutIsBelowTheDeadline(t *testing.T) {
 }
 
 func TestPowerRefusesAnUnknownVerb(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 
 	job, err := r.run("lxc/200", "poweroff")
@@ -671,6 +692,7 @@ func TestPowerRefusesAnUnknownVerb(t *testing.T) {
 }
 
 func TestHandlersRegisterProxmoxPowerOnlyWhenConfigured(t *testing.T) {
+	t.Parallel()
 	if _, ok := (&Handlers{}).Map()[policy.ActionProxmoxVMPower]; ok {
 		t.Error("proxmox.vm.power has a handler without a Proxmox sync")
 	}
@@ -680,6 +702,7 @@ func TestHandlersRegisterProxmoxPowerOnlyWhenConfigured(t *testing.T) {
 }
 
 func TestEvidenceRouterRefusesProxmoxIntentsWithoutASource(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	router, err := NewEvidenceRouter(f.cfg, Connector{}, nil)
 	mustf(t, err, "NewEvidenceRouter")
@@ -693,6 +716,7 @@ func TestEvidenceRouterRefusesProxmoxIntentsWithoutASource(t *testing.T) {
 }
 
 func TestTaskEvidenceEncoding(t *testing.T) {
+	t.Parallel()
 	upid := "UPID:pve1:0000000A:0000000A:6A2E1B00:qmstart:100:sm@pve!sm:"
 	parsed, err := proxmox.ParseUPID(upid)
 	mustf(t, err, "ParseUPID")
@@ -714,6 +738,7 @@ func TestTaskEvidenceEncoding(t *testing.T) {
 }
 
 func TestPowerShowsTheLiveStateWhileTheClusterViewLags(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.LagResources() // /cluster/resources keeps saying stopped, as pvestatd's cache does
 	guest := r.guest("lxc/200").ID
@@ -733,6 +758,7 @@ func TestPowerShowsTheLiveStateWhileTheClusterViewLags(t *testing.T) {
 }
 
 func TestTheClusterViewWinsAgainOnceTheGraceHasPassed(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.LagResources()
 	guest := r.guest("lxc/200").ID
@@ -749,6 +775,7 @@ func TestTheClusterViewWinsAgainOnceTheGraceHasPassed(t *testing.T) {
 }
 
 func TestPowerOutcomeDoesNotDependOnTheLiveRead(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	r.fake.Inject(pvefake.Rule{Method: "GET", PathSuffix: "/status/current", Fault: pvefake.Respond(500, "down")})
 
@@ -763,6 +790,7 @@ func TestPowerOutcomeDoesNotDependOnTheLiveRead(t *testing.T) {
 }
 
 func TestASyncDoesNotUndoALiveStateReadWhileItCheckedPermissions(t *testing.T) {
+	t.Parallel()
 	r := newPowerRig(t)
 	guest := r.guest("lxc/200").ID
 	// The sync has read the inventory (stopped); while it reads the token's

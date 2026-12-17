@@ -91,6 +91,7 @@ func (bf *backupFixture) jobsOfType() []jobs.Job {
 }
 
 func TestAdminCreatesAQueuedBackupJobOnTheInstance(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 
 	s := bf.submitAsAdmin()
@@ -107,6 +108,7 @@ func TestAdminCreatesAQueuedBackupJobOnTheInstance(t *testing.T) {
 }
 
 func TestPolicyDecidesWhoMayCreateABackup(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 
 	_, err := bf.svc.Create(context.Background(), bf.caller(bf.alice)) // operator
@@ -121,6 +123,7 @@ func TestPolicyDecidesWhoMayCreateABackup(t *testing.T) {
 }
 
 func TestARevokedCredentialCannotCreateABackup(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	by := bf.caller(bf.admin)
 	bf.creds.set(by.Credential.ID, CredentialRevoked)
@@ -131,6 +134,7 @@ func TestARevokedCredentialCannotCreateABackup(t *testing.T) {
 }
 
 func TestTheBackupJobWritesAnArchiveAndAuditsIt(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	bf.submitAsAdmin()
 
@@ -148,6 +152,7 @@ func TestTheBackupJobWritesAnArchiveAndAuditsIt(t *testing.T) {
 }
 
 func TestRetentionPrunesTheOldestAsTheSystemActor(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	var names []string
 	for range 3 {
@@ -172,6 +177,7 @@ func TestRetentionPrunesTheOldestAsTheSystemActor(t *testing.T) {
 }
 
 func TestAFailingBackupFailsTheJobAndLeavesNoArchive(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	bf.submitAsAdmin()
 	bf.inTx(func(ctx context.Context, tx *database.Tx) error {
@@ -191,6 +197,7 @@ func TestAFailingBackupFailsTheJobAndLeavesNoArchive(t *testing.T) {
 }
 
 func TestListRequiresBackupRead(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 
 	_, err := bf.svc.List(context.Background(), bf.caller(bf.dave)) // no roles
@@ -202,6 +209,7 @@ func TestListRequiresBackupRead(t *testing.T) {
 }
 
 func TestScheduledBackupIsSubmittedByTheSystemActorWithoutApproval(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 
 	s, err := bf.svc.SubmitScheduled(context.Background(), bf.system)
@@ -217,6 +225,7 @@ func TestScheduledBackupIsSubmittedByTheSystemActorWithoutApproval(t *testing.T)
 }
 
 func TestOnlyTheSystemIdentitySubmitsScheduledBackups(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 
 	_, err := bf.svc.SubmitScheduled(context.Background(), bf.admin)
@@ -228,6 +237,7 @@ func TestOnlyTheSystemIdentitySubmitsScheduledBackups(t *testing.T) {
 }
 
 func TestSchedulerFiresOncePerScheduledMinute(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	schedule, err := backup.ParseSchedule("0 3 * * *")
 	mustf(t, err, "ParseSchedule")
@@ -254,6 +264,7 @@ func TestSchedulerFiresOncePerScheduledMinute(t *testing.T) {
 }
 
 func TestSchedulerSkipsRunsMissedWhileDown(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	schedule, _ := backup.ParseSchedule("0 3 * * *")
 	sched := NewBackupScheduler(bf.svc, schedule, bf.system)
@@ -267,6 +278,7 @@ func TestSchedulerSkipsRunsMissedWhileDown(t *testing.T) {
 }
 
 func TestBackupServiceRejectsUnsafeOptions(t *testing.T) {
+	t.Parallel()
 	bf := newBackupFixture(t)
 	plans, _ := NewPlans(bf.cfg, bf.store)
 	queries, _ := NewQueries(bf.cfg, bf.store, config.ModeLocal)

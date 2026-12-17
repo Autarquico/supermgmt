@@ -18,6 +18,7 @@ func (f *fixture) queries(t *testing.T) *Queries {
 }
 
 func TestMeDescribesTheCaller(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 
 	me, err := f.queries(t).Me(context.Background(), f.caller(f.alice))
@@ -31,6 +32,7 @@ func TestMeDescribesTheCaller(t *testing.T) {
 }
 
 func TestMeRefusesARevokedCredential(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	by := f.caller(f.alice)
 	f.creds.set(by.Credential.ID, CredentialRevoked)
@@ -41,6 +43,7 @@ func TestMeRefusesARevokedCredential(t *testing.T) {
 }
 
 func TestJobsListNewestFirstAndFilterByState(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.submitReboot()
 	q := f.queries(t)
@@ -58,6 +61,7 @@ func TestJobsListNewestFirstAndFilterByState(t *testing.T) {
 }
 
 func TestReadsAreDeniedAndAuditedWithoutThePermission(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	q := f.queries(t)
 	ctx, by := context.Background(), f.caller(f.dave)
@@ -77,6 +81,7 @@ func TestReadsAreDeniedAndAuditedWithoutThePermission(t *testing.T) {
 }
 
 func TestJobDetailShowsTheIntentsWithPreStateAndEvidenceSlots(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	job := f.interrupted()
 
@@ -94,6 +99,7 @@ func TestJobDetailShowsTheIntentsWithPreStateAndEvidenceSlots(t *testing.T) {
 }
 
 func TestApprovalsShowWhatAnApproverMustSee(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, created := f.submitReboot()
 	q := f.queries(t)
@@ -118,6 +124,7 @@ func TestApprovalsShowWhatAnApproverMustSee(t *testing.T) {
 }
 
 func TestApprovalsOmitJobsThatAreNoLongerWaiting(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.approveToQuorum(sub.Job)
@@ -130,6 +137,7 @@ func TestApprovalsOmitJobsThatAreNoLongerWaiting(t *testing.T) {
 }
 
 func TestEventsPageByCursorAndFilterByResource(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.submitReboot()
 	q := f.queries(t)
@@ -162,6 +170,7 @@ func TestEventsPageByCursorAndFilterByResource(t *testing.T) {
 }
 
 func TestPlanReturnsTheStoredPlanWithTheCurrentVerdict(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	created, err := f.plans.Create(context.Background(), f.caller(f.alice), f.reboot())
 	mustf(t, err, "Create")
@@ -187,6 +196,7 @@ func TestPlanReturnsTheStoredPlanWithTheCurrentVerdict(t *testing.T) {
 }
 
 func TestRequireReadAuditsARefusal(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	q := f.queries(t)
 	ref := domain.ResourceRef{Type: domain.ResourceInstance}

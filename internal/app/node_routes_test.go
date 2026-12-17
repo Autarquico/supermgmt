@@ -78,6 +78,7 @@ func webRequest(hostname string) ExposeRouteRequest {
 }
 
 func TestExposeAdmitsTheRouteAndTheJobRunsItThroughControlPlaneApply(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.exec(`UPDATE environments SET risk_level = 'development'`) // an owners expose needs no approval there
 
@@ -107,6 +108,7 @@ func TestExposeAdmitsTheRouteAndTheJobRunsItThroughControlPlaneApply(t *testing.
 }
 
 func TestAPublicExposeIsHighRiskAndWritesNothingUntilApproved(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	before := len(rs.cf.Mutations())
 
@@ -141,6 +143,7 @@ func TestAPublicExposeIsHighRiskAndWritesNothingUntilApproved(t *testing.T) {
 }
 
 func TestExposeRefusesBeforeCloudflareAndWritesNoRoute(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		req   ExposeRouteRequest
@@ -216,6 +219,7 @@ func (rs *routeSetting) countRoutes() int {
 }
 
 func TestExposeRefusesANodeWithoutAConnector(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSettingOn(newTunnelSetting(t)) // set up with no tunnel: the node's transport is direct
 
 	_, err := rs.expose(webRequest(shop))
@@ -229,6 +233,7 @@ func TestExposeRefusesANodeWithoutAConnector(t *testing.T) {
 }
 
 func TestExposeRefusesPort22EvenWhenTheNodesDirectSSHPortIsAnother(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.exec(`UPDATE nodes SET endpoint_json = json_set(endpoint_json, '$.Port', 2222)`)
 
@@ -240,6 +245,7 @@ func TestExposeRefusesPort22EvenWhenTheNodesDirectSSHPortIsAnother(t *testing.T)
 }
 
 func TestExposeConflictsNameWhatHoldsTheHostnameOrPortAndHowToFreeIt(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.addRoute(shop, 8080, "public", database.NodeRouteActive)
 
@@ -255,6 +261,7 @@ func TestExposeConflictsNameWhatHoldsTheHostnameOrPortAndHowToFreeIt(t *testing.
 }
 
 func TestListShowsRemovedRoutesWithTheirNoteOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteActive)
 	rs.exec(`UPDATE node_routes SET phase = 'removed', last_error = 'waited for a deployment' WHERE id = ?`, route.ID)
@@ -270,6 +277,7 @@ func TestListShowsRemovedRoutesWithTheirNoteOnlyWhenAsked(t *testing.T) {
 }
 
 func TestExposeRefusesWithoutACloudflareBlock(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	service := rs.service()
 	service.cfg.Cloudflare = nil
@@ -282,6 +290,7 @@ func TestExposeRefusesWithoutACloudflareBlock(t *testing.T) {
 }
 
 func TestExposeAgainOfAHaltedRouteResumesItAndRefusesALiveOne(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 
@@ -304,6 +313,7 @@ func TestExposeAgainOfAHaltedRouteResumesItAndRefusesALiveOne(t *testing.T) {
 }
 
 func TestApplyApprovedAdmissionIsIdempotentAndNeverAdmitsAgainAfterTheRemoval(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	res, err := rs.expose(ExposeRouteRequest{Hostname: shop, Port: 8080, Access: "public"}) // waits for approval
 	mustf(t, err, "Expose")
@@ -330,6 +340,7 @@ func TestApplyApprovedAdmissionIsIdempotentAndNeverAdmitsAgainAfterTheRemoval(t 
 }
 
 func TestAnExposeJobThatRunsAfterTheUnexposeDoesNotAdmitTheRouteAgain(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteAdmitted) // admitted by the request transaction
 	exposeJob := rs.enqueue(nodeRouteExposeAction, route)
@@ -351,6 +362,7 @@ func TestAnExposeJobThatRunsAfterTheUnexposeDoesNotAdmitTheRouteAgain(t *testing
 }
 
 func TestAnExhaustedExposeHaltsTheRouteWithdrawsItsRuleAndExposeAgainResumesIt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		refuse int // the mutation that fails: 2 is the Access application, 3 the DNS record
@@ -391,6 +403,7 @@ func TestAnExhaustedExposeHaltsTheRouteWithdrawsItsRuleAndExposeAgainResumesIt(t
 }
 
 func TestExposeAgainChecksTheAccessApplicationBeforeAnOwnersRouteServesAgain(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	res, err := rs.expose(webRequest(shop))
 	mustf(t, err, "Expose")
@@ -423,6 +436,7 @@ func TestExposeAgainChecksTheAccessApplicationBeforeAnOwnersRouteServesAgain(t *
 }
 
 func TestExposeAgainChecksTheDNSBeforeAHaltedRouteServesAgain(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	res, err := rs.expose(webRequest(shop))
 	mustf(t, err, "Expose")
@@ -451,6 +465,7 @@ func TestExposeAgainChecksTheDNSBeforeAHaltedRouteServesAgain(t *testing.T) {
 // ---- unexpose --------------------------------------------------------------------------------------
 
 func TestUnexposeRemovesTheRouteAndAnotherNodesHostnameIsNotFound(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -495,6 +510,7 @@ func exposedOnARecreatedTunnel(t *testing.T) (*routeSetting, database.NodeRoute)
 }
 
 func TestUnexposeAfterTheNodesTunnelChangedStillRemovesWhatItOwns(t *testing.T) {
+	t.Parallel()
 	rs, route := exposedOnARecreatedTunnel(t)
 
 	res, err := rs.service().Unexpose(context.Background(), rs.caller(rs.admin), rs.node.ID, shop)
@@ -515,6 +531,7 @@ func TestUnexposeAfterTheNodesTunnelChangedStillRemovesWhatItOwns(t *testing.T) 
 }
 
 func TestUnexposeAfterTheFrozenTunnelWasDeletedSkipsItsIngress(t *testing.T) {
+	t.Parallel()
 	rs, route := exposedOnARecreatedTunnel(t)
 	mustf(t, rs.chaos.CloudflareAPI.DeleteTunnel(context.Background(), route.TunnelID), "delete the frozen tunnel")
 
@@ -542,6 +559,7 @@ func TestUnexposeAfterTheFrozenTunnelWasDeletedSkipsItsIngress(t *testing.T) {
 }
 
 func TestUnexposeKeepsTheAccessApplicationWhenTheFrozenTunnelCannotBeRead(t *testing.T) {
+	t.Parallel()
 	rs, route := exposedOnARecreatedTunnel(t)
 	rs.cf.Inject(cffake.OpTunnelConfigGet, cffake.FailBefore, -1)
 
@@ -560,6 +578,7 @@ func TestUnexposeKeepsTheAccessApplicationWhenTheFrozenTunnelCannotBeRead(t *tes
 }
 
 func TestAnUnexposeApprovedAfterTheHostnameWasExposedAgainLeavesTheNewRoute(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	old := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	first, err := rs.service().Unexpose(context.Background(), rs.caller(rs.admin), rs.node.ID, shop)
@@ -580,6 +599,7 @@ func TestAnUnexposeApprovedAfterTheHostnameWasExposedAgainLeavesTheNewRoute(t *t
 }
 
 func TestUnexposeAfterTheZoneChangedMarksTheRouteRemovedWithoutCloudflare(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -608,6 +628,7 @@ func TestUnexposeAfterTheZoneChangedMarksTheRouteRemovedWithoutCloudflare(t *tes
 // ---- revalidation -----------------------------------------------------------------
 
 func TestARouteJobIsRevalidatedAgainstItsPlan(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	res, err := rs.expose(webRequest(shop))
 	mustf(t, err, "Expose")

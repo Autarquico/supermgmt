@@ -67,6 +67,7 @@ func stampedRange(from, to int) []string {
 }
 
 func TestFollowAtTheDefaultWindowDeliversTheNewLineAndNoGap(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	var held []string
 	for i := range 200 {
@@ -84,6 +85,7 @@ func TestFollowAtTheDefaultWindowDeliversTheNewLineAndNoGap(t *testing.T) {
 }
 
 func TestFollowThatTheNodeCutInsideABurstOfOneStampReportsAGap(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	var held []string
 	for i := range 200 {
@@ -102,6 +104,7 @@ func TestFollowThatTheNodeCutInsideABurstOfOneStampReportsAGap(t *testing.T) {
 }
 
 func TestFollowWithMoreNewLinesThanAskedDeliversTheNewestWithAGapAndNoRepeats(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := stampedRange(0, 5)
 	f.writeLog(webID, &held)
@@ -125,6 +128,7 @@ func keyLog(from int) []string {
 }
 
 func TestNoPEMBodyLineLeavesWhateverTheTailWindowOrCursor(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := keyLog(0)
 	f.writeLog(webID, &held)
@@ -144,6 +148,7 @@ func TestNoPEMBodyLineLeavesWhateverTheTailWindowOrCursor(t *testing.T) {
 }
 
 func TestAWindowThatCutsABlockIsRedactedFromTheOverlapRead(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := keyLog(0)
 	f.writeLog(webID, &held)
@@ -156,6 +161,7 @@ func TestAWindowThatCutsABlockIsRedactedFromTheOverlapRead(t *testing.T) {
 }
 
 func TestScrubLinesMasksFromTheStartOfAChunkThroughAnENDWithNoBEGIN(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{"b3Blbn", "QUFB", "-----END OPENSSH PRIVATE KEY----- tail", "next"})
 
 	if len(got) != 4 || got[0].text != audit.Redacted || got[1].text != audit.Redacted || got[2].text != audit.Redacted+" tail" || got[3].text != "next" {
@@ -168,6 +174,7 @@ func TestScrubLinesMasksFromTheStartOfAChunkThroughAnENDWithNoBEGIN(t *testing.T
 }
 
 func TestALineEndingInASensitiveKeyDoesNotTakeTheNextLineAsItsValue(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{stamped(1, "Enter password:"), stamped(2, "next line"), stamped(3, "third")})
 
 	if len(got) != 3 || got[0].text != stamped(1, "Enter password:") || got[1].raw != 1 || got[1].text != stamped(2, "next line") || got[2].text != stamped(3, "third") {
@@ -176,6 +183,7 @@ func TestALineEndingInASensitiveKeyDoesNotTakeTheNextLineAsItsValue(t *testing.T
 }
 
 func TestFollowDeliversTheLineAfterOneEndingInASensitiveKey(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := []string{stamped(1, "Enter password:")}
 	f.writeLog(webID, &held)
@@ -190,6 +198,7 @@ func TestFollowDeliversTheLineAfterOneEndingInASensitiveKey(t *testing.T) {
 }
 
 func TestAChunkWithAHeaderMentionKeepsTheOrdinaryLinesAround(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{
 		"boot", "pem: expected -----BEGIN RSA PRIVATE KEY----- header, got garbage", "request handled", "request handled again",
 	})
@@ -200,6 +209,7 @@ func TestAChunkWithAHeaderMentionKeepsTheOrdinaryLinesAround(t *testing.T) {
 }
 
 func TestALoneENDLineHidesNoOrdinaryLineBeforeIt(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{"boot", "request handled", "saw -----END PRIVATE KEY-----", "request handled again"})
 
 	if len(got) != 4 || got[0].text != "boot" || got[1].text != "request handled" || got[3].text != "request handled again" {
@@ -208,6 +218,7 @@ func TestALoneENDLineHidesNoOrdinaryLineBeforeIt(t *testing.T) {
 }
 
 func TestABlockEndsAtTheFirstLineThatIsNotKeyMaterial(t *testing.T) {
+	t.Parallel()
 	got := scrubLines([]string{"-----BEGIN PRIVATE KEY-----", pemBody, "not key material", pemBody + "x"})
 
 	if got[1].text != audit.Redacted || got[2].text != "not key material" || got[3].text != pemBody+"x" {
@@ -216,6 +227,7 @@ func TestABlockEndsAtTheFirstLineThatIsNotKeyMaterial(t *testing.T) {
 }
 
 func TestAHeaderMentionDoesNotBlindRecentFollowOrSearch(t *testing.T) {
+	t.Parallel()
 	f := newAppsFixture(t)
 	held := []string{
 		stamped(0, "boot"), stamped(1, "pem: expected -----BEGIN RSA PRIVATE KEY----- header"), stamped(2, "request handled"),

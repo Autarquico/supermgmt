@@ -189,6 +189,7 @@ func (rs *routeSetting) routeObjects(hostname string) (rules, apps, records int)
 const shop = "shop.example.test"
 
 func TestExposeAPublicRouteWritesTheRuleAndTheMarkedCNAME(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -215,6 +216,7 @@ func TestExposeAPublicRouteWritesTheRuleAndTheMarkedCNAME(t *testing.T) {
 }
 
 func TestExposeAnOwnersRouteGuardsItBeforeItHasDNS(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -245,6 +247,7 @@ func TestExposeAnOwnersRouteGuardsItBeforeItHasDNS(t *testing.T) {
 }
 
 func TestExposeLeavesNoDNSRecordWhenItDiesAfterTheIngressStep(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -263,6 +266,7 @@ func TestExposeLeavesNoDNSRecordWhenItDiesAfterTheIngressStep(t *testing.T) {
 }
 
 func TestExposeResumesAfterEveryFaultAfterEveryMutationWithEachObjectOnce(t *testing.T) {
+	t.Parallel()
 	for _, access := range []string{"public", "owners"} {
 		mutations := 3 // ingress, Access application, DNS record
 		if access == "public" {
@@ -299,6 +303,7 @@ func TestExposeResumesAfterEveryFaultAfterEveryMutationWithEachObjectOnce(t *tes
 }
 
 func TestAForeignDNSRecordHaltsTheRouteBeforeAnyMutationAndIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	foreign := rs.cf.SeedDNSRecord(shop, "elsewhere.example.net", "")
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteAdmitted)
@@ -327,6 +332,7 @@ func TestAForeignDNSRecordHaltsTheRouteBeforeAnyMutationAndIsLeftAlone(t *testin
 }
 
 func TestASiblingRecordThatAppearsBeforeTheCreateHaltsTheRouteAndWithdrawsTheRule(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -351,6 +357,7 @@ func TestASiblingRecordThatAppearsBeforeTheCreateHaltsTheRouteAndWithdrawsTheRul
 }
 
 func TestASetupRerunKeepsTheRouteRules(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -370,6 +377,7 @@ func TestASetupRerunKeepsTheRouteRules(t *testing.T) {
 }
 
 func TestUnexposeRemovesDNSThenTheRuleThenAccessAndReleasesTheHostname(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -401,6 +409,7 @@ func TestUnexposeRemovesDNSThenTheRuleThenAccessAndReleasesTheHostname(t *testin
 }
 
 func TestUnexposeResumesAfterEveryFaultAfterEveryMutation(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"lost response", "refused before", "crash", "lease loss"} {
 		for k := 1; k <= 3; k++ {
 			t.Run(fmt.Sprintf("%s at mutation %d", mode, k), func(t *testing.T) {
@@ -429,6 +438,7 @@ func TestUnexposeResumesAfterEveryFaultAfterEveryMutation(t *testing.T) {
 }
 
 func TestACrashAfterTheIngressWriteIsCleanedUpByUnexposeAndSurvivesAnotherWriter(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -453,6 +463,7 @@ func TestACrashAfterTheIngressWriteIsCleanedUpByUnexposeAndSurvivesAnotherWriter
 }
 
 func TestUnexposeFindsAnAccessApplicationCreatedButNeverRecorded(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteExposeAction, route)
@@ -474,6 +485,7 @@ func TestUnexposeFindsAnAccessApplicationCreatedButNeverRecorded(t *testing.T) {
 }
 
 func TestUnexposeOfARouteThatNeverReachedCloudflareChangesNothingThere(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteUnexposeAction, route)
@@ -490,6 +502,7 @@ func TestUnexposeOfARouteThatNeverReachedCloudflareChangesNothingThere(t *testin
 }
 
 func TestAChangedTunnelHaltsTheRouteBeforeAnyMutation(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(rs *routeSetting, route database.NodeRoute){
 		"another zone": func(rs *routeSetting, route database.NodeRoute) {
 			rs.exec("DROP TRIGGER node_routes_ids_once")
@@ -535,6 +548,7 @@ func (rs *routeSetting) exec(query string, args ...any) {
 }
 
 func TestADisableIsRefusedWhileTheNodeHasRoutesAndNamesThem(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	rs.planDisable() // asked before the routes were admitted: the job refuses them itself
 	rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
@@ -555,6 +569,7 @@ func TestADisableIsRefusedWhileTheNodeHasRoutesAndNamesThem(t *testing.T) {
 }
 
 func TestADisableProceedsOnceTheRoutesAreRemoved(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	rs.enqueue(nodeRouteUnexposeAction, route)
@@ -568,6 +583,7 @@ func TestADisableProceedsOnceTheRoutesAreRemoved(t *testing.T) {
 }
 
 func TestRouteJobsAndDisableHoldTheIngressLock(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	disable := rs.planDisable()
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
@@ -596,6 +612,7 @@ func TestRouteJobsAndDisableHoldTheIngressLock(t *testing.T) {
 }
 
 func TestARouteJobDoesNotBlockTheActionsOfItsNode(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "public", database.NodeRouteProvisioning)
 	expose := rs.enqueue(nodeRouteExposeAction, route)
@@ -620,6 +637,7 @@ func TestARouteJobDoesNotBlockTheActionsOfItsNode(t *testing.T) {
 }
 
 func TestDesiredIngressListsTheRoutesThatServe(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	phases := map[string]database.NodeRoutePhase{
 		"b-prov.example.test":   database.NodeRouteProvisioning,
@@ -652,6 +670,7 @@ func TestDesiredIngressListsTheRoutesThatServe(t *testing.T) {
 }
 
 func TestExposeCatalogRiskFollowsTheAccessMode(t *testing.T) {
+	t.Parallel()
 	for access, want := range map[string]domain.RiskClass{"public": domain.RiskHigh, "owners": domain.RiskOperational} {
 		got, err := policy.RiskFor(policy.ActionNodeRouteExpose, map[string]any{
 			"hostname": shop, "port": "8080", "access": access,
@@ -668,6 +687,7 @@ func TestExposeCatalogRiskFollowsTheAccessMode(t *testing.T) {
 // ---- a route halts before its job publishes it ------------------------------------------------------------
 
 func TestAnAdmittedRouteWithAForeignRecordHaltsBeforeItsJobPublishesIt(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteAdmitted)
 	foreign := rs.cf.SeedDNSRecord(shop, "elsewhere.example.net", "")
@@ -690,6 +710,7 @@ func TestAnAdmittedRouteWithAForeignRecordHaltsBeforeItsJobPublishesIt(t *testin
 }
 
 func TestAnotherWritersIngressLeavesOutAnAdmittedRouteWhoseDNSWasNeverChecked(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	admitted := rs.addRoute(shop, 8080, "owners", database.NodeRouteAdmitted)
 	rs.cf.SeedDNSRecord(shop, cloudflare.TunnelTarget(admitted.TunnelID), "left behind")
@@ -705,6 +726,7 @@ func TestAnotherWritersIngressLeavesOutAnAdmittedRouteWhoseDNSWasNeverChecked(t 
 }
 
 func TestAnOwnersRouteIsNeverReachableWithoutAccessWhateverWritesTheIngressFirst(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	owners := rs.addRoute(shop, 8080, "owners", database.NodeRouteAdmitted)
 	other := rs.addRoute(apiHost, 8081, "public", database.NodeRouteProvisioning)
@@ -732,6 +754,7 @@ func (rs *routeSetting) atAccessReady(route database.NodeRoute, appID string) {
 }
 
 func TestAnOwnersRouteResumedAtAccessReadyHaltsWhenItsAccessApplicationIsGone(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteProvisioning)
 	rs.atAccessReady(route, "deleted-in-the-dashboard")
@@ -749,6 +772,7 @@ func TestAnOwnersRouteResumedAtAccessReadyHaltsWhenItsAccessApplicationIsGone(t 
 }
 
 func TestAnOwnersRouteResumedAtAccessReadyRepairsADriftedAccessApplicationBeforeTheRecord(t *testing.T) {
+	t.Parallel()
 	for name, drift := range map[string]func(rs *routeSetting, route database.NodeRoute) cffake.App{
 		"policies": func(rs *routeSetting, route database.NodeRoute) cffake.App {
 			return rs.cf.SeedApp(cloudflare.RouteAccessAppName(rs.instanceID(), route.ID.String()), shop, rs.cf.SeedPolicy("everyone", "anyone@example.test").ID)
@@ -793,6 +817,7 @@ func (rs *routeSetting) ownersPolicy() string {
 }
 
 func TestAHaltedRouteNeverServesTheIngressWhateverPhaseItHaltedIn(t *testing.T) {
+	t.Parallel()
 	phases := []database.NodeRoutePhase{
 		database.NodeRouteProvisioning, database.NodeRouteProvisioning, database.NodeRouteIngressReady, database.NodeRouteAccessReady,
 		database.NodeRouteActive, database.NodeRouteRemoving, database.NodeRouteDNSRemoved,
@@ -807,6 +832,7 @@ func TestAHaltedRouteNeverServesTheIngressWhateverPhaseItHaltedIn(t *testing.T) 
 }
 
 func TestAnExhaustedJobThatFailsBeforeItsRunExistsStillHaltsTheRoute(t *testing.T) {
+	t.Parallel()
 	rs := newRouteSetting(t)
 	route := rs.addRoute(shop, 8080, "owners", database.NodeRouteIngressReady) // an earlier attempt wrote the rule
 	job := rs.enqueue(nodeRouteExposeAction, route)

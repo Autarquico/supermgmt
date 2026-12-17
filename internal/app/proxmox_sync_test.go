@@ -147,6 +147,7 @@ func (c *pveCluster) canPower(native string) bool {
 }
 
 func TestProxmoxSyncDiscoversTheClusterAsATreeWithMetricsAndStorages(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	c.doSync()
@@ -234,6 +235,7 @@ func capabilityOf(t *testing.T, c *pveCluster, native, name string) (database.No
 }
 
 func TestProxmoxSyncIsIdempotentAndAuditsEachDiscoveryOnce(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	c.doSync()
@@ -259,6 +261,7 @@ func TestProxmoxSyncIsIdempotentAndAuditsEachDiscoveryOnce(t *testing.T) {
 }
 
 func TestProxmoxSyncAMigratedGuestKeepsItsRowAndMovesToTheNewPVENode(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	before := c.object("qemu/100")
@@ -280,6 +283,7 @@ func TestProxmoxSyncAMigratedGuestKeepsItsRowAndMovesToTheNewPVENode(t *testing.
 }
 
 func TestProxmoxSyncARenamedGuestIsAChangeOfPolicyTarget(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	before := c.object("lxc/200")
@@ -298,6 +302,7 @@ func TestProxmoxSyncARenamedGuestIsAChangeOfPolicyTarget(t *testing.T) {
 }
 
 func TestProxmoxSyncAGuestThatIsGoneIsAbsentWhenTheTokenStillSeesItsPath(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -320,6 +325,7 @@ func TestProxmoxSyncAGuestThatIsGoneIsAbsentWhenTheTokenStillSeesItsPath(t *test
 }
 
 func TestProxmoxSyncATokenWithNoRightsFailsTheProviderAndKeepsWhatIsKnown(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	c.fake.RemoveGuest(200)
@@ -356,6 +362,7 @@ func TestProxmoxSyncATokenWithNoRightsFailsTheProviderAndKeepsWhatIsKnown(t *tes
 }
 
 func TestProxmoxSyncATokenThatMayOnlyAuditOneNodeIsNotATokenWithNoRights(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.fake.Revoke(pveTokenUser, "/", pveRole)
 	c.fake.Grant(pveTokenUser, "/nodes/pve1", pveRole, true)
@@ -368,6 +375,7 @@ func TestProxmoxSyncATokenThatMayOnlyAuditOneNodeIsNotATokenWithNoRights(t *test
 }
 
 func TestProxmoxSyncAGuestOutsideTheTokensPathsIsInaccessibleNotAbsent(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -390,6 +398,7 @@ func TestProxmoxSyncAGuestOutsideTheTokensPathsIsInaccessibleNotAbsent(t *testin
 }
 
 func TestProxmoxSyncAFailedReadIsRecordedAuditedOnTransitionsAndKeepsTheLastSync(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 	synced := *c.providerRow().LastSyncAt
@@ -431,6 +440,7 @@ func TestProxmoxSyncAFailedReadIsRecordedAuditedOnTransitionsAndKeepsTheLastSync
 }
 
 func TestProxmoxSyncARefusedTokenSaysHowToRecoverIt(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.fake.Inject(pvefake.Rule{
 		Method: "GET", PathSuffix: "/cluster/resources", Times: 1,
@@ -446,6 +456,7 @@ func TestProxmoxSyncARefusedTokenSaysHowToRecoverIt(t *testing.T) {
 }
 
 func TestRefusedHintNamesTheSetupCommandOfAViaNodeProvider(t *testing.T) {
+	t.Parallel()
 	refused := fmt.Errorf("read the cluster: %w", &proxmox.APIError{Status: 401})
 	via := domain.Provider{Config: map[string]any{providerConfigViaNode: "pve1"}}
 
@@ -458,6 +469,7 @@ func TestRefusedHintNamesTheSetupCommandOfAViaNodeProvider(t *testing.T) {
 }
 
 func TestProxmoxSyncAMissingTokenIsARecordedFailureWithoutContactingTheCluster(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t, func(o *ProxmoxSyncOptions) {
 		o.Token = func(context.Context, string) (audit.Secret, error) {
 			return "", errors.New("load secret providers/pve/token: not found")
@@ -480,6 +492,7 @@ func TestProxmoxSyncAMissingTokenIsARecordedFailureWithoutContactingTheCluster(t
 }
 
 func TestProxmoxSyncAWrongTokenNeverAppearsInTheRecordedError(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.token = pveTokenUser + "!sm=0123456789abcdef-not-the-secret"
 
@@ -496,6 +509,7 @@ func TestProxmoxSyncAWrongTokenNeverAppearsInTheRecordedError(t *testing.T) {
 }
 
 func TestProxmoxSyncRunsOneSyncPerProviderAtATimeAndSharesItsOutcome(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t, func(o *ProxmoxSyncOptions) {
 		o.Client = append(o.Client, proxmox.WithHTTPTimeout(400*time.Millisecond))
 	})
@@ -530,6 +544,7 @@ func waitFor(t *testing.T, what string, done func() bool) {
 }
 
 func TestProxmoxSyncRunSyncsEveryIntervalAndStopsWithItsContext(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t, func(o *ProxmoxSyncOptions) { o.Tick = 5 * time.Millisecond })
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -559,6 +574,7 @@ func TestProxmoxSyncRunSyncsEveryIntervalAndStopsWithItsContext(t *testing.T) {
 }
 
 func TestProxmoxSyncSkipsAProviderRemovedFromTheFileButKeepsWhatItFound(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.doSync()
 
@@ -580,6 +596,7 @@ func TestProxmoxSyncSkipsAProviderRemovedFromTheFileButKeepsWhatItFound(t *testi
 }
 
 func TestProxmoxRefreshSyncsOnDemandForACallerWhoMayReadProviders(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	view, err := c.sync.Refresh(context.Background(), c.caller(c.alice), c.provider.ID)
@@ -594,6 +611,7 @@ func TestProxmoxRefreshSyncsOnDemandForACallerWhoMayReadProviders(t *testing.T) 
 }
 
 func TestProxmoxRefreshAnswersWithTheProviderEvenWhenTheClusterCannotBeRead(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 	c.fake.Inject(pvefake.Rule{Method: "GET", PathSuffix: "/cluster/resources", Fault: pvefake.Respond(500, `{"message":"down\n"}`)})
 
@@ -606,6 +624,7 @@ func TestProxmoxRefreshAnswersWithTheProviderEvenWhenTheClusterCannotBeRead(t *t
 }
 
 func TestProxmoxRefreshRefusesACallerWithoutProviderReadAndDoesNotContactTheCluster(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	_, err := c.sync.Refresh(context.Background(), c.caller(c.dave), c.provider.ID)
@@ -620,6 +639,7 @@ func TestProxmoxRefreshRefusesACallerWithoutProviderReadAndDoesNotContactTheClus
 }
 
 func TestProxmoxRefreshRefusesAProviderThatIsNotProxmoxAndAnUnknownOne(t *testing.T) {
+	t.Parallel()
 	c := newPVECluster(t)
 
 	_, notPVE := c.sync.Refresh(context.Background(), c.caller(c.alice), c.fixture.provider.ID)

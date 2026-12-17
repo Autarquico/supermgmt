@@ -18,6 +18,7 @@ func (f *fixture) governance(t *testing.T) *Governance {
 }
 
 func TestCancelStopsAJobThatHasNotStarted(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
@@ -29,6 +30,7 @@ func TestCancelStopsAJobThatHasNotStarted(t *testing.T) {
 }
 
 func TestCancelNeedsThePermissionAndTheCurrentPlanHash(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	g := f.governance(t)
@@ -46,6 +48,7 @@ func TestCancelNeedsThePermissionAndTheCurrentPlanHash(t *testing.T) {
 }
 
 func TestCancelOfARunningJobIsAnInvalidTransition(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 	f.approveToQuorum(sub.Job)
@@ -82,6 +85,7 @@ func (f *fixture) interruptedAfter(wait time.Duration) jobs.Job {
 }
 
 func TestResolveSettlesAnInterruptedJob(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	job := f.interrupted()
 
@@ -95,6 +99,7 @@ func TestResolveSettlesAnInterruptedJob(t *testing.T) {
 }
 
 func TestResolveByTheRequesterNeedsSelfApproval(t *testing.T) {
+	t.Parallel()
 	denied := newFixture(t)
 	job := denied.interrupted()
 	_, err := denied.governance(t).Resolve(context.Background(), denied.caller(denied.alice), ResolveRequest{
@@ -113,6 +118,7 @@ func TestResolveByTheRequesterNeedsSelfApproval(t *testing.T) {
 }
 
 func TestResolveNeedsQuiescenceUnlessAssumed(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	job := f.interruptedAfter(31 * time.Second) // the remote command may still be running
 	g := f.governance(t)
@@ -133,6 +139,7 @@ func TestResolveNeedsQuiescenceUnlessAssumed(t *testing.T) {
 }
 
 func TestResolveOfAJobThatIsNotInterruptedIsRefused(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	sub, _ := f.submitReboot()
 
