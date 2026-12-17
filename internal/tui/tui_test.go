@@ -60,9 +60,11 @@ func TestFirstPaintNeedsNoData(t *testing.T) {
 
 // A node that never answers must not freeze the UI: keys and rendering keep
 // working while its request is pending, and the request ends in a visible error.
-// The requests are held open until the keys are done, so an Update that waited
-// on them would never return; the bound only catches that deadlock and does not
-// measure speed, which under -race on a shared runner is not a property.
+// The commands the keys return are never run, so a call counted during the keys
+// was made inside Update itself. The requests are held open until the keys are
+// done, so an Update that waited on one with no deadline would never return; the
+// bound only catches that deadlock and does not measure speed, which under -race
+// on a shared runner is not a property.
 func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 	for name, hook := range map[string]func(ctx context.Context) error{
 		"honours its context": func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() },
@@ -81,11 +83,18 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 			h.press("2")
 			h.selectNode("web-1")
 			keysDone := make(chan struct{})
+			releaseKeys := sync.OnceFunc(func() { close(keysDone) })
+			t.Cleanup(releaseKeys)
 			heldOpen := func(ctx context.Context) error { <-keysDone; return hook(ctx) }
 			api.hook("GetNode", heldOpen)
 			api.hook("ListServices", heldOpen)
+			calls := func() int { return api.count("GetNode") + api.count("ListServices") }
 
-			pending := h.send(keyMsg("enter")) // opens the node: two requests that never answer
+			var pending tea.Cmd
+			completesWithin(t, 10*time.Second, "opening a node that does not answer", func() {
+				pending = h.send(keyMsg("enter")) // two requests that never answer
+			})
+			before := calls()
 			replies := make(chan tea.Msg, 16)
 			var wg sync.WaitGroup
 			for _, c := range flatten(pending) {
@@ -99,8 +108,11 @@ func TestOfflineNodeNeverFreezesTheTUI(t *testing.T) {
 					_ = h.view()
 				}
 			})
-			close(keysDone)
+			releaseKeys()
 			wg.Wait()
+			if got := calls() - before; got != 2 {
+				t.Fatalf("the key presses called the API themselves: %d calls, want only the 2 the enter issued", got)
+			}
 			close(replies)
 			for msg := range replies {
 				h.drain(func() tea.Msg { return msg })
