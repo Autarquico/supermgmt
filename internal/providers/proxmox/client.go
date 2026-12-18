@@ -1,6 +1,7 @@
 package proxmox
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -49,6 +50,9 @@ type settings struct {
 	guard   []netguard.Option
 	dial    func(ctx context.Context) (net.Conn, error)
 	name    string
+	roots   *x509.CertPool
+	leaf    []byte
+	leafSet bool
 }
 
 // WithHTTPTimeout bounds each request (default 30s). Correlation windows
@@ -68,6 +72,17 @@ func WithNetguardOptions(opts ...netguard.Option) Option {
 // ignores its endpoint argument.
 func WithDialer(dial func(ctx context.Context) (net.Conn, error)) Option {
 	return func(s *settings) { s.dial = dial }
+}
+
+// WithSystemRoots makes a relayed client trust pool (the system roots) instead
+// of a PEM CA. A relayed client gets exactly one trust: this or a CA.
+func WithSystemRoots(pool *x509.CertPool) Option { return func(s *settings) { s.roots = pool } }
+
+// WithExpectedLeaf makes a relayed client refuse, on every connection (resumed
+// ones included), any leaf whose DER is not leaf, however well it verifies.
+// An empty leaf is an error at New, never a silent skip.
+func WithExpectedLeaf(leaf []byte) Option {
+	return func(s *settings) { s.leaf, s.leafSet = leaf, true }
 }
 
 // WithServerName is the name the certificate must carry (a DNS name or an IP
@@ -147,15 +162,34 @@ func newRelayed(caPEM []byte, token string, s settings) (Client, error) {
 	if s.name == "" || strings.ContainsAny(s.name, "/@?#[] ") {
 		return nil, errors.New("proxmox: a dialer needs a valid server name")
 	}
-	roots := x509.NewCertPool()
-	if len(caPEM) == 0 || !roots.AppendCertsFromPEM(caPEM) {
-		return nil, errors.New("proxmox: a dialer needs a PEM CA certificate")
+	roots := s.roots
+	switch {
+	case roots != nil && len(caPEM) > 0:
+		return nil, errors.New("proxmox: a dialer takes a PEM CA or the system roots, not both")
+	case roots == nil:
+		roots = x509.NewCertPool()
+		if len(caPEM) == 0 || !roots.AppendCertsFromPEM(caPEM) {
+			return nil, errors.New("proxmox: a dialer needs a PEM CA certificate")
+		}
 	}
 	dial := s.dial
+	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: s.name}
+	if s.leafSet {
+		if len(s.leaf) == 0 {
+			return nil, errors.New("proxmox: an expected leaf must not be empty")
+		}
+		want := s.leaf
+		tlsConfig.VerifyConnection = func(state tls.ConnectionState) error {
+			if len(state.PeerCertificates) == 0 || !bytes.Equal(state.PeerCertificates[0].Raw, want) {
+				return errors.New("proxmox: the certificate is not the one expected")
+			}
+			return nil
+		}
+	}
 	transport := &http.Transport{
 		Proxy:                  nil,
 		DialContext:            func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) },
-		TLSClientConfig:        &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: s.name},
+		TLSClientConfig:        tlsConfig,
 		TLSHandshakeTimeout:    s.timeout,
 		ResponseHeaderTimeout:  s.timeout,
 		MaxResponseHeaderBytes: 64 << 10,

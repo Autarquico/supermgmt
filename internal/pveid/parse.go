@@ -183,6 +183,38 @@ func ParseCAPEM(in []byte) (*x509.Certificate, string, error) {
 	return cert, string(pem.EncodeToMemory(block)), nil
 }
 
+// maxServedPEM bounds the served certificate file; a full chain is about 6 KiB.
+const maxServedPEM = 64 << 10
+
+// ErrNoCertificate is ParseFirstCertPEM's refusal; it carries none of the input.
+var ErrNoCertificate = errors.New("no certificate in PEM form")
+
+// ParseFirstCertPEM reads the file pveproxy serves: the first CERTIFICATE block
+// (the leaf of a chain) without headers, and a certificate that parses. Other
+// blocks before or after it are ignored. It returns the canonical PEM of that
+// one block.
+func ParseFirstCertPEM(in []byte) (string, error) {
+	if len(in) > maxServedPEM {
+		return "", ErrNoCertificate
+	}
+	for rest := in; ; {
+		var block *pem.Block
+		if block, rest = pem.Decode(rest); block == nil {
+			return "", ErrNoCertificate
+		}
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		if len(block.Headers) != 0 {
+			return "", ErrNoCertificate
+		}
+		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
+			return "", ErrNoCertificate
+		}
+		return string(pem.EncodeToMemory(block)), nil
+	}
+}
+
 // SupportedMajor is the only Proxmox VE major version SuperMgmt supports.
 const SupportedMajor = 9
 

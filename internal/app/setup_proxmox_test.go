@@ -22,6 +22,7 @@ import (
 	"github.com/autarquico/supermgmt/internal/database"
 	smerr "github.com/autarquico/supermgmt/internal/errors"
 	"github.com/autarquico/supermgmt/internal/pveid"
+	"github.com/autarquico/supermgmt/internal/runtimes/systemd"
 	"github.com/autarquico/supermgmt/internal/secrets"
 	"github.com/autarquico/supermgmt/internal/transport"
 	"github.com/autarquico/supermgmt/internal/transport/ssh"
@@ -91,10 +92,10 @@ func TestTLSServerNameIsTheFirstOfLocalhostLoopbackAndHostnameTheLeafNames(t *te
 		{"no names at all", nil, nil, ""},
 	}
 	for _, l := range layouts {
-		got, err := discoverTLSServerName(t.Context(), presenting(t, ca.issue(t, l.dns, l.ips...)), ca.pem, "pve1")
+		found, err := discoverTLSServerName(t.Context(), presenting(t, ca.issue(t, l.dns, l.ips...)), nil, systemd.ProxmoxOutcome{CAPEM: ca.pem, Hostname: "pve1"})
 		if l.want == "" {
 			if smerr.CodeOf(err) != smerr.CodeCapabilityUnavailable {
-				t.Errorf("%s: got %q, err %v; want CAPABILITY_UNAVAILABLE", l.name, got, err)
+				t.Errorf("%s: got %q, err %v; want CAPABILITY_UNAVAILABLE", l.name, found.name, err)
 				continue
 			}
 			for _, name := range append(append([]string{}, l.dns...), l.ips...) {
@@ -104,8 +105,8 @@ func TestTLSServerNameIsTheFirstOfLocalhostLoopbackAndHostnameTheLeafNames(t *te
 			}
 			continue
 		}
-		if err != nil || got != l.want {
-			t.Errorf("%s: got %q, err %v; want %q", l.name, got, err, l.want)
+		if err != nil || found.name != l.want {
+			t.Errorf("%s: got %q, err %v; want %q", l.name, found.name, err, l.want)
 		}
 	}
 }
@@ -221,6 +222,7 @@ func scriptPVEHost(admin *fakeNode, caPEM string) *pveHostScript {
 	admin.reply(templates.SocatPathRead, "/usr/bin/socat\n")
 	admin.reply(templates.HostnameRead, "pve1\n")
 	admin.reply(templates.PVERootCAStep+sudo, caPEM)
+	admin.exit(templates.PVEServedCertStep+sudo, 3) // no pveproxy-ssl.pem: the host serves pve-ssl.pem
 	admin.on(templates.PVEUserListStep+sudo, locked(func(templates.Command) string { return rowsOf(h.users, "userid", "comment") }))
 	admin.on(templates.PVERoleListStep+sudo, locked(func(templates.Command) string { return rowsOf(h.roles, "roleid", "privs") }))
 	admin.on(templates.PVETokenListStep+sudo, locked(func(templates.Command) string {

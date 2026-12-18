@@ -235,3 +235,82 @@ func TestDialerNeedsACAAndAServerName(t *testing.T) {
 		}
 	}
 }
+
+func TestDialerClientTrustsALeafSignedByTheSystemRoots(t *testing.T) {
+	a := newAuthority(t)
+	var rs *relayedServer
+	rs = startRelayedServer(t, a, versionHandler(&rs))
+	system := x509.NewCertPool()
+	system.AppendCertsFromPEM(a.caPEM)
+	c, err := proxmox.New("", nil, audit.Secret(dialerToken), proxmox.WithDialer(rs.dial),
+		proxmox.WithServerName("pve.test"), proxmox.WithSystemRoots(system), proxmox.WithHTTPTimeout(testTimeout))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Version(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDialerClientWithAnExpectedLeafRefusesAnyOtherLeafBeforeSendingTheToken(t *testing.T) {
+	a := newAuthority(t)
+	system := x509.NewCertPool()
+	system.AppendCertsFromPEM(a.caPEM)
+	for name, tc := range map[string]struct {
+		leaf    []byte
+		wantErr bool
+	}{
+		"the served leaf": {a.leaf.Certificate[0], false},
+		"another leaf":    {[]byte("another"), true},
+	} {
+		var rs *relayedServer
+		rs = startRelayedServer(t, a, versionHandler(&rs))
+		c, err := proxmox.New("", nil, audit.Secret(dialerToken), proxmox.WithDialer(rs.dial), proxmox.WithServerName("pve.test"),
+			proxmox.WithSystemRoots(system), proxmox.WithExpectedLeaf(tc.leaf), proxmox.WithHTTPTimeout(testTimeout))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Version(context.Background())
+		if (err != nil) != tc.wantErr {
+			t.Errorf("%s: err = %v", name, err)
+		}
+		if got, _ := rs.auth.Load().(string); tc.wantErr && got != "" {
+			t.Errorf("%s: the token reached the server: %q", name, got)
+		}
+	}
+}
+
+func TestDialerClientTakesExactlyOneTrust(t *testing.T) {
+	a := newAuthority(t)
+	rs := startRelayedServer(t, a, http.NotFound)
+	pool := x509.NewCertPool()
+	pool.AppendCertsFromPEM(a.caPEM)
+	cases := map[string]struct {
+		ca   []byte
+		opts []proxmox.Option
+	}{
+		"both":     {a.caPEM, []proxmox.Option{proxmox.WithSystemRoots(pool)}},
+		"neither":  {nil, nil},
+		"nil pool": {nil, []proxmox.Option{proxmox.WithSystemRoots(nil)}},
+	}
+	for name, tc := range cases {
+		opts := append([]proxmox.Option{proxmox.WithDialer(rs.dial), proxmox.WithServerName("pve.test")}, tc.opts...)
+		if _, err := proxmox.New("", tc.ca, audit.Secret(dialerToken), opts...); err == nil {
+			t.Errorf("%s: a client was built", name)
+		}
+	}
+}
+
+func TestDialerClientRefusesAnEmptyExpectedLeafAtNew(t *testing.T) {
+	a := newAuthority(t)
+	rs := startRelayedServer(t, a, http.NotFound)
+	system := x509.NewCertPool()
+	system.AppendCertsFromPEM(a.caPEM)
+	for name, leaf := range map[string][]byte{"nil": nil, "empty": {}} {
+		_, err := proxmox.New("", nil, audit.Secret(dialerToken), proxmox.WithDialer(rs.dial), proxmox.WithServerName("pve.test"),
+			proxmox.WithSystemRoots(system), proxmox.WithExpectedLeaf(leaf))
+		if err == nil {
+			t.Errorf("%s: a client was built without a leaf check", name)
+		}
+	}
+}

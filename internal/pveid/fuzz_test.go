@@ -110,3 +110,27 @@ func FuzzParseManagerVersion(f *testing.F) {
 		}
 	})
 }
+
+func FuzzParseFirstCertPEM(f *testing.F) {
+	leaf := testCertPEM(f, false)
+	f.Add([]byte(leaf))
+	f.Add([]byte(leaf + testCA(f)))
+	f.Add([]byte("junk\n" + leaf))
+	f.Add([]byte(strings.Replace(leaf, "CERTIFICATE", "PRIVATE KEY", 2)))
+	f.Add([]byte(``))
+	f.Fuzz(func(t *testing.T, in []byte) {
+		if len(in) > fuzzInputLimit {
+			t.Skip("beyond any host file")
+		}
+		canonical, err := ParseFirstCertPEM(in)
+		if err != nil {
+			if !errors.Is(err, ErrNoCertificate) || err.Error() != ErrNoCertificate.Error() || canonical != "" {
+				t.Fatalf("refusal must be ErrNoCertificate alone: %v", err)
+			}
+			return
+		}
+		if again, err := ParseFirstCertPEM([]byte(canonical)); err != nil || again != canonical {
+			t.Fatalf("canonical form is not stable: %v", err)
+		}
+	})
+}

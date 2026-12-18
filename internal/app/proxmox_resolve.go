@@ -1,10 +1,13 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 
@@ -29,7 +32,9 @@ type proxmoxTarget struct {
 	endpoint   string // empty for via_node
 	tokenRef   string
 	ca         []byte
-	serverName string // via_node only
+	trust      runtimes.TLSTrust // via_node only: what verifies the certificate
+	roots      *x509.CertPool    // via_node only: set exactly when trust is system and ca is empty
+	serverName string            // via_node only
 	relay      *proxmoxRelay
 }
 
@@ -61,14 +66,29 @@ func (s *ProxmoxSync) resolveTarget(ctx context.Context, p domain.Provider) (pro
 	if err != nil {
 		return proxmoxTarget{}, err
 	}
-	t := proxmoxTarget{tokenRef: p.CredentialRef, ca: []byte(meta.px.CAPEM), serverName: meta.px.TLSServerName}
+	trust, err := meta.px.EffectiveTLSTrust()
+	if err != nil {
+		return proxmoxTarget{}, smerr.New(smerr.CodeCapabilityUnavailable, "",
+			fmt.Sprintf("node %q: %s: run `sm nodes setup %s --proxmox`", viaNode, err, viaNode))
+	}
+	t := proxmoxTarget{tokenRef: p.CredentialRef, ca: []byte(meta.px.CAPEM), trust: trust, serverName: meta.px.TLSServerName}
 	if t.tokenRef == "" {
 		t.tokenRef = meta.px.TokenRef
 	}
-	if caFile != "" {
+	switch {
+	case caFile != "": // replaces both the cluster CA and the system roots
 		if t.ca, err = s.opts.ReadFile(caFile); err != nil {
 			return proxmoxTarget{}, fmt.Errorf("read ca_file: %w", err)
 		}
+		if len(bytes.TrimSpace(t.ca)) == 0 {
+			return proxmoxTarget{}, errors.New("ca_file is empty")
+		}
+		t.trust = runtimes.TLSTrustClusterCA
+	case trust == runtimes.TLSTrustSystem:
+		if t.roots, err = s.opts.Roots.Load(); err != nil {
+			return proxmoxTarget{}, err
+		}
+		t.ca = nil
 	}
 	if name, _ := p.Config[providerConfigTLSServerName].(string); name != "" {
 		t.serverName = name

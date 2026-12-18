@@ -43,7 +43,7 @@ Process: copy the format of an existing ADR, open it as `Proposed` in the PR tha
 | [0035](0035-upgrade-paths-migration-fixtures-crash-points.md) | Upgrade paths, migration fixtures and crash points | Proposed | M6 |
 | [0036](0036-distribution-notices-platform-claims.md) | Distribution, notices and platform claims | Proposed | M6 |
 | [0037](0037-cloudflare-tunnel-transport.md) | Reaching SSH nodes through Cloudflare Tunnel | Proposed | cloudflare-tunnel-transport |
-| [0038](0038-proxmox-via-node.md) | Reaching the Proxmox API through the host's SSH connection | Proposed | proxmox-via-node |
+| [0038](0038-proxmox-via-node.md) | Reaching the Proxmox API through the host's SSH connection | Proposed (amended 2026-12-18: system-roots trust) | proxmox-via-node, proxmox-acme-cert |
 | [0039](0039-node-enroll-tunnel.md) | Adding a node that is reachable only through Cloudflare Tunnel | Proposed | node-enroll-tunnel |
 | [0040](0040-app-expose-tunnel.md) | Exposing apps through the node's Cloudflare Tunnel | Proposed; amended by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-expose-tunnel |
 | [0041](0041-app-move.md) | Moving an app target to another node | Superseded by [ADR-0043](0043-operations-plane-not-a-deployer.md) | app-move |

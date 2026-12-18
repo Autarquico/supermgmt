@@ -80,6 +80,7 @@ type setupHandler struct {
 	prober   *Prober
 	tunnel   *tunnelEngine // nil: no cloudflare: block, tunnel=true is refused
 	secrets  TunnelSecrets // nil: proxmox=true is refused
+	roots    SystemRoots   // nil: the host's system pool
 }
 
 func (h setupHandler) Run(ctx context.Context, lease jobs.Lease) error {
@@ -473,7 +474,7 @@ func (h setupHandler) emitSetupCompleted(ctx context.Context, tx *database.Tx, j
 	}
 	if req.Proxmox && px != nil {
 		data["proxmox"] = map[string]any{
-			"pve_id": px.TokenID, "credential_ref": px.TokenRef, "tls_server_name": px.TLSServerName,
+			"pve_id": px.TokenID, "credential_ref": px.TokenRef, "tls_server_name": px.TLSServerName, "tls_trust": string(px.TLSTrust),
 			"provider": wire.ProviderBlock(node.Name),
 		}
 	}

@@ -56,6 +56,10 @@ const (
 	// PVERootCAPath is the cluster CA the API certificate chains to.
 	PVERootCAPath = "/etc/pve/pve-root-ca.pem"
 
+	// PVEServedCertPath is the certificate (a chain, leaf first) pveproxy serves
+	// on 8006; it is absent until a custom or ACME certificate is configured.
+	PVEServedCertPath = "/etc/pve/local/pveproxy-ssl.pem"
+
 	pveEnv = "env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C "
 )
 
@@ -73,6 +77,7 @@ const (
 	PVETokenAddStep     = "setup.pve_token_add"
 	PVETokenRemoveStep  = "setup.pve_token_remove"
 	PVERootCAStep       = "setup.pve_root_ca"
+	PVEServedCertStep   = "setup.pve_served_cert"
 	AptInstallSocatStep = "setup.apt_install_socat"
 
 	// HostnameRead and SocatPathRead are unprivileged reads.
@@ -125,6 +130,12 @@ var proxmoxSteps = []privilegedStep{
 	},
 	{PVETokenRemoveStep, pveum("user token remove {{user}} {{id}}"), []Param{paramPVEUser, paramPVETokenID}},
 	{PVERootCAStep, "@ROOT@cat " + PVERootCAPath, nil},
+	{
+		// Prints the file; exit 3 when it is absent, any other failure is unreadable.
+		PVEServedCertStep,
+		`@ROOT@sh -c 'if [ -e "$1" ]; then cat "$1"; else exit 3; fi' sh ` + PVEServedCertPath,
+		nil,
+	},
 	{AptInstallSocatStep, "@ROOT@" + aptEnv + "apt-get install -y --no-install-recommends" + aptLockWait + " socat", nil},
 }
 

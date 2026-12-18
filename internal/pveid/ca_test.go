@@ -73,3 +73,33 @@ func TestOwnershipReadsOfUsersAndRoles(t *testing.T) {
 		t.Errorf("unreadable role list: %v", err)
 	}
 }
+
+func TestParseFirstCertPEMTakesTheLeafOfAChain(t *testing.T) {
+	leaf, other := testCertPEM(t, false), testCA(t)
+	key := "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"
+	for name, in := range map[string]string{
+		"one":          leaf,
+		"chain":        leaf + other,
+		"padded":       "\n" + leaf + "\n\n",
+		"junk first":   "x\n" + leaf + other,
+		"key first":    key + leaf,
+		"key after":    leaf + key,
+		"garbage tail": leaf + "x",
+	} {
+		if got, err := ParseFirstCertPEM([]byte(in)); err != nil || got != leaf {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+	for name, in := range map[string]string{
+		"empty":      "",
+		"no block":   "not pem",
+		"only a key": key,
+		"headers":    strings.Replace(leaf, "-----BEGIN CERTIFICATE-----\n", "-----BEGIN CERTIFICATE-----\nProc-Type: 4,ENCRYPTED\n\n", 1),
+		"bad DER":    "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n",
+		"too big":    leaf + strings.Repeat(" ", maxServedPEM),
+	} {
+		if got, err := ParseFirstCertPEM([]byte(in)); !errors.Is(err, ErrNoCertificate) || got != "" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+}

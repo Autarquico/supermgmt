@@ -57,10 +57,11 @@ func (p ProxmoxParams) Validate() error {
 
 // ProxmoxOutcome is what the step found out about the host: public values only.
 type ProxmoxOutcome struct {
-	CAPEM     string // the cluster root CA, canonical PEM
-	Hostname  string // hostname -s
-	SocatPath string // where the relay's socat lives
-	TokenID   string // user@realm!id
+	CAPEM         string // the cluster root CA, canonical PEM
+	Hostname      string // hostname -s
+	ServedLeafPEM string // the first certificate pveproxy serves on 8006, canonical PEM; "" when it serves none configured
+	SocatPath     string // where the relay's socat lives
+	TokenID       string // user@realm!id
 }
 
 // requirePVE refuses a node that is not a Proxmox VE 9 host, before any change.
@@ -109,11 +110,17 @@ func (s stepper) ensureProxmox(ctx context.Context, p ProxmoxParams) (*ProxmoxOu
 	if err != nil {
 		return nil, err
 	}
+	served, err := s.readServedLeaf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hostname, err := s.readHostname(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &ProxmoxOutcome{CAPEM: ca, Hostname: hostname, SocatPath: socat, TokenID: pveid.Token(p.InstanceID)}, nil
+	return &ProxmoxOutcome{
+		CAPEM: ca, Hostname: hostname, ServedLeafPEM: served, SocatPath: socat, TokenID: pveid.Token(p.InstanceID),
+	}, nil
 }
 
 func (s stepper) ensureSocat(ctx context.Context) (string, error) {
@@ -189,6 +196,29 @@ func (s stepper) readRootCA(ctx context.Context) (string, error) {
 		return "", smerr.New(smerr.CodeCapabilityUnavailable, "", templates.PVERootCAPath+" is not a single CA certificate")
 	}
 	return canonical, nil
+}
+
+// servedCertAbsent is the exit status of the step when the file does not exist.
+const servedCertAbsent = 3
+
+// readServedLeaf is the leaf of the certificate the host is configured to serve,
+// "" when none is configured (the file is absent).
+func (s stepper) readServedLeaf(ctx context.Context) (string, error) {
+	res, err := s.run(ctx, templates.PVEServedCertStep, nil, nil)
+	if err != nil {
+		return "", err
+	}
+	if res.ExitStatus == servedCertAbsent {
+		return "", nil
+	}
+	if res.ExitStatus != 0 || res.Truncated {
+		return "", smerr.New(smerr.CodeCapabilityUnavailable, "", "cannot read "+templates.PVEServedCertPath)
+	}
+	leaf, err := pveid.ParseFirstCertPEM(res.Stdout)
+	if err != nil {
+		return "", smerr.New(smerr.CodeCapabilityUnavailable, "", templates.PVEServedCertPath+" holds no certificate")
+	}
+	return leaf, nil
 }
 
 var hostnamePattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)

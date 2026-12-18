@@ -344,10 +344,10 @@ func TestPowerPrefersTheGuestWhenAnSSHNodeSharesItsNameAndAGuestIsNotAmbiguousFo
 }
 
 func TestNodesGetShowsTheProxmoxTLSServerName(t *testing.T) {
-	n := wire.Node{Name: "pve1", Setup: &wire.Setup{SetupVersion: 4, Proxmox: true, ProxmoxTLSServerName: "pve.lab.example"}}
+	n := wire.Node{Name: "pve1", Setup: &wire.Setup{SetupVersion: 4, Proxmox: true, ProxmoxTLSServerName: "pve.lab.example", ProxmoxTLSTrust: "system"}}
 	var out strings.Builder
 
-	if err := writeNode(&out, n); err != nil || !strings.Contains(out.String(), "proxmox tls name") || !strings.Contains(out.String(), "pve.lab.example") {
+	if err := writeNode(&out, n); err != nil || !strings.Contains(out.String(), "proxmox tls name") || !strings.Contains(out.String(), "pve.lab.example") || !strings.Contains(out.String(), "proxmox tls trust") || !strings.Contains(out.String(), "system") {
 		t.Errorf("err %v, output:\n%s", err, out.String())
 	}
 }
