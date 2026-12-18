@@ -6,7 +6,7 @@ status: active
 priority: P1
 size: M
 issue: 187
-prs: []
+prs: [190]
 related_issues: [45, 187]
 depends_on: []
 supersedes: []
