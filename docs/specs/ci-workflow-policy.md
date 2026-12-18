@@ -1,12 +1,12 @@
 ---
 codename: supermgmt
-title: "CI concurrency groups name their workflow"
+title: CI concurrency groups name their workflow
 type: task
 status: active
 priority: P2
 size: XS
 issue: 188
-prs: []
+prs: [189]
 related_issues: [181, 188]
 depends_on: []
 supersedes: []
