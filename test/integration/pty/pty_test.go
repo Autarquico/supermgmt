@@ -288,8 +288,11 @@ func (a *app) openShell() int {
 	return at
 }
 
+// quit leaves the TUI with q and then checks what every handoff must leave
+// behind: no temporary known_hosts directory.
 func (a *app) quit() {
 	a.t.Helper()
+	defer a.requireKnownHostsGone()
 	a.send("q")
 	select {
 	case err := <-a.done:
@@ -404,7 +407,6 @@ func TestHandoffRestoresTerminalAfterNormalExit(t *testing.T) {
 	if end := d.nextEnd(t); end.Reason != wire.EndExited || end.ExitCode == nil || *end.ExitCode != 0 {
 		t.Errorf("session end = %+v, want exited with code 0", end)
 	}
-	a.requireKnownHostsGone()
 	a.quit()
 }
 
@@ -419,7 +421,6 @@ func TestHandoffShowsNonZeroExitCode(t *testing.T) {
 	if end := d.nextEnd(t); end.Reason != wire.EndExited || end.ExitCode == nil || *end.ExitCode != 3 {
 		t.Errorf("session end = %+v, want exited with code 3", end)
 	}
-	a.requireKnownHostsGone()
 	a.quit()
 }
 
@@ -432,7 +433,6 @@ func TestHandoffWithMissingSSHShowsErrorAndEndsSessionAsLaunchFailed(t *testing.
 	if end := d.nextEnd(t); end.Reason != wire.EndLaunchFailed {
 		t.Errorf("session end = %+v, want launch_failed", end)
 	}
-	a.requireKnownHostsGone()
 	a.quit()
 }
 
@@ -454,7 +454,6 @@ func TestCtrlCInTheChildDoesNotKillTheTUI(t *testing.T) {
 		t.Fatalf("the TUI died with the child's Ctrl-C: %v", err)
 	case <-time.After(300 * time.Millisecond):
 	}
-	a.requireKnownHostsGone()
 	a.quit()
 }
 
@@ -479,8 +478,9 @@ func TestResizeDuringHandoffIsUsedByTheNextFrame(t *testing.T) {
 	if w := lastFrameWidth(a.out.since(at)); w != newCols {
 		t.Errorf("frame width after the handoff = %d, want %d (the resize made during the shell)", w, newCols)
 	}
-	d.nextEnd(t)
-	a.requireKnownHostsGone()
+	if end := d.nextEnd(t); end.Reason != wire.EndExited || end.ExitCode == nil || *end.ExitCode != 0 {
+		t.Errorf("session end = %+v, want exited with code 0", end)
+	}
 	a.quit()
 }
 
