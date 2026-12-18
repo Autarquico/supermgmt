@@ -15,6 +15,7 @@ import (
 
 	"github.com/autarquico/supermgmt/internal/api/wire"
 	"github.com/autarquico/supermgmt/internal/domain"
+	"github.com/autarquico/supermgmt/internal/domain/domaintest"
 	smerr "github.com/autarquico/supermgmt/internal/errors"
 )
 
@@ -1041,5 +1042,36 @@ func completesWithin(t *testing.T, limit time.Duration, what string, fn func()) 
 	case <-done:
 	case <-time.After(limit):
 		t.Fatalf("%s did not finish within %s", what, limit)
+	}
+}
+
+func TestAnInterruptIsTheChildsDuringAHandoffAndShortlyAfterIt(t *testing.T) {
+	m := New(newFake(), Options{})
+	clock := domaintest.NewFakeClock(time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC))
+	m.wallClock = clock
+	interrupted := func() bool { return dropInterruptWhileHandingOff(m, tea.InterruptMsg{}) != nil }
+
+	if !interrupted() {
+		t.Fatal("an interrupt with no handoff was dropped")
+	}
+	m.handingOff = true
+	if interrupted() {
+		t.Error("an interrupt during a handoff reached the TUI")
+	}
+	m.onHandoffEnded(handoffEndedMsg{})
+	clock.Advance(interruptGrace - time.Millisecond)
+	if interrupted() {
+		t.Error("an interrupt right after the handoff ended reached the TUI")
+	}
+	clock.Advance(time.Millisecond)
+	if !interrupted() {
+		t.Error("an interrupt after the grace period was dropped")
+	}
+	clock.Set(m.handedBack.Add(-time.Hour))
+	if !interrupted() {
+		t.Error("an interrupt after the clock stepped back was dropped")
+	}
+	if dropInterruptWhileHandingOff(m, tea.KeyPressMsg{}) == nil {
+		t.Error("a key was dropped")
 	}
 }

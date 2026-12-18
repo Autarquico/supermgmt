@@ -134,16 +134,36 @@ func (m *Model) onHandoffOpened(msg handoffOpenedMsg) tea.Cmd {
 	return tea.ExecProcess(h.Cmd, returned)
 }
 
+// interruptGrace is how long after a handoff a SIGINT is still taken to be
+// the handoff's own Ctrl-C. While the TUI owns the terminal it is in raw mode,
+// where Ctrl-C is a key, not a signal, so nothing typed into the TUI is lost.
+const interruptGrace = time.Second
+
 // dropInterruptWhileHandingOff drops the SIGINT bubbletea queues when Ctrl-C
 // reaches the whole foreground process group: during a handoff it is meant for
-// the child, and delivered after the child exits it would kill the TUI.
+// the child, and delivered after the child exits it would kill the TUI. The
+// signal can reach the event loop after the handoff ended (seen on macOS,
+// #147), so it is dropped for a grace period after that too.
 func dropInterruptWhileHandingOff(m tea.Model, msg tea.Msg) tea.Msg {
 	if _, interrupt := msg.(tea.InterruptMsg); interrupt {
-		if model, ok := m.(*Model); ok && model.handingOff {
+		if model, ok := m.(*Model); ok && model.handoffInterrupt() {
 			return nil
 		}
 	}
 	return msg
+}
+
+// handoffInterrupt reports whether an interrupt now belongs to a handoff. A
+// clock that stepped back gives a negative elapsed time, which does not count.
+func (m *Model) handoffInterrupt() bool {
+	if m.handingOff {
+		return true
+	}
+	if m.handedBack.IsZero() {
+		return false
+	}
+	elapsed := m.wallClock.Now().Sub(m.handedBack)
+	return elapsed >= 0 && elapsed < interruptGrace
 }
 
 // exitOutcome maps the ExecProcess error to Handoff.Done's arguments.
@@ -190,6 +210,7 @@ func handoffOutcome(msg handoffReturnedMsg, code int, launchErr error) notice {
 // changed the node.
 func (m *Model) onHandoffEnded(msg handoffEndedMsg) tea.Cmd {
 	m.handingOff = false
+	m.handedBack = m.wallClock.Now()
 	m.notice = msg.outcome
 	return m.reload(true, m.screenLoaders()...)
 }
