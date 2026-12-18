@@ -5,7 +5,7 @@
 [![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)](docs/project-status.md)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-> **Pre-alpha. No stable release yet: build `sm` from source.** Signed pre-releases exist (latest `v0.1.0-rc.4`); `install.sh` has been verified on one clean Intel Mac only, not on Linux. Proxmox and Cloudflare were checked by hand once, on one real host and one real account, and the fixes for what that found have not been run there; MCP clients were tested only against fakes. What is verified, and how: [Project status](docs/project-status.md).
+> **Pre-alpha. No stable release yet: build `sm` from source.** Signed pre-releases exist (latest `v0.1.0-rc.5`); `install.sh` has been verified on one clean Intel Mac only, not on Linux. Proxmox and Cloudflare were checked by hand once, on one real host and one real account, and the fixes for what that found have not been run there; MCP clients were tested only against fakes. What is verified, and how: [Project status](docs/project-status.md).
 
 SuperMgmt is a local-first, terminal-first control plane for the machines and services you run yourself. You add Linux machines over SSH, see their systemd services and Docker containers, read their logs and act on them from a fast terminal UI or the `sm` command line. AI agents can reach the same operations through MCP, under the same policy and approvals as you.
 
