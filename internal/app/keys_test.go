@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -599,5 +600,40 @@ func TestSecretWritePlansReplayTheirParametersStrictly(t *testing.T) {
 	_ = json.Unmarshal(raw, &decoded)
 	if _, err := fromParams[secretWriteParams](decoded); err == nil {
 		t.Error("an unknown parameter was accepted")
+	}
+}
+
+var errDatabaseLocked = errors.New("database is locked")
+
+func unavailableWrite(context.Context, func(context.Context, *database.Tx) error) error {
+	return errDatabaseLocked
+}
+
+func TestAKeyChangeWhoseEventCannotBeStoredIsReportedNotHidden(t *testing.T) {
+	applied := false
+	op := func() (string, map[string]any, error) {
+		applied = true
+		return "v2", map[string]any{"version": 2}, nil
+	}
+
+	out, err := audited(context.Background(), &KeyManager{}, unavailableWrite, domain.Actor{}, eventOfOperation[opRotateSSHKey], op)
+
+	if !applied {
+		t.Fatal("the operation did not run")
+	}
+	if out != "" || smerr.CodeOf(err) != smerr.CodeInternal || !errors.Is(err, errDatabaseLocked) ||
+		!strings.Contains(err.Error(), "completed but its audit event could not be recorded") {
+		t.Errorf("audited = %q, %v; want no result and INTERNAL saying the change happened without its event", out, err)
+	}
+}
+
+func TestAFailedKeyOperationKeepsItsOwnErrorWhenItsEventCannotBeStored(t *testing.T) {
+	cause := smerr.New(smerr.CodeConflict, "", "key in use")
+
+	_, err := audited(context.Background(), &KeyManager{}, unavailableWrite, domain.Actor{}, eventOfOperation[opRetireKey],
+		func() (struct{}, map[string]any, error) { return struct{}{}, nil, cause })
+
+	if !errors.Is(err, cause) {
+		t.Errorf("audited = %v, want the operation's own error", err)
 	}
 }
