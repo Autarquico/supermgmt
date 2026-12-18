@@ -265,7 +265,7 @@ sudo ./sm install upgrade --tls-san 100.84.213.96   # also cover another name (s
 
 `install.sh upgrade` verifies the release exactly like a fresh install and then runs the new `sm install upgrade`, so the binary doing the upgrade is the one being installed. The policy (`internal/installer/upgrade.go`):
 
-1. Refuse a lower version (exit 2) unless `--allow-downgrade`; a version that cannot be ordered is treated the same way. An unchanged binary ends with "nothing to upgrade", unless `--tls-san` is given: then the run does everything below except replace the binary (see [Adding names](#adding-names-to-a-self-signed-certificate)).
+1. Refuse a lower version (exit 2) unless `--allow-downgrade`; a version that cannot be ordered is treated the same way. A build of a commit after a tag (`v0.1.0-rc.4-25-g2ce10c7`, as `git describe` names it) ranks after that tag and before the next one, so upgrading from it to `v0.1.0-rc.5` is not a downgrade. An unchanged binary ends with "nothing to upgrade", unless `--tls-san` is given: then the run does everything below except replace the binary (see [Adding names](#adding-names-to-a-self-signed-certificate)).
 2. Check free disk for the staged binary and the backup (exit 4).
 3. Stage `sm.new`, hard-link the live binary as `sm.prev`, and record the phase in `/var/lib/supermgmt/upgrade.json`.
 4. **Hold the service**, then stop it and **verify it terminated and the database lock is free**. The hold (systemd: a drop-in `50-upgrade-hold.conf` that refuses manual start, plus `disable`; launchd: `launchctl disable`) is applied *before* the stop, so nothing, including a reboot or a dependency, can start the old service while the upgrade is unfinished. Starting the service again lifts it.
