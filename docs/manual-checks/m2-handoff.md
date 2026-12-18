@@ -28,7 +28,7 @@ On a **clean Debian or Ubuntu VM** with systemd, as root (this also covers the V
 1. Review-first: download `install.sh` and `install.sh.sig` from the release, verify them with an `allowed_signers` file you wrote from the *published* fingerprint, then `SUPERMGMT_VERSION=v0.1.0-rc.1 bash install.sh server --public-url https://mgmt.example.com --tls proxy`. Expected: verified, installed, the unit is active, `/health/ready` answers, a bootstrap code is printed.
 2. `curl | bash`: the same on another VM: `curl -fsSL https://raw.githubusercontent.com/autarquico/supermgmt/main/install.sh | bash -s -- server --public-url ...`. Expected: the same result (this path trusts `main`, which the check cannot show).
 3. Tamper: download a release archive, flip a byte, serve it from a local mirror (`SUPERMGMT_RELEASE_BASE_URL`). Expected: exit 5, nothing installed.
-4. OpenSSH: on a host with `ssh-keygen` older than 8.2 (for example Debian 10), run `install.sh`. Expected: exit 4 with the "OpenSSH 8.2 or newer" message, before any download.
+4. OpenSSH: on a host with `ssh-keygen` older than 8.2 (for example Debian 10), run `install.sh`. Expected: exit 4 with the "OpenSSH 8.2 or newer" message, before any download. Automated without the real key or a VM: `make install-old-openssh` (CI job `install-old-openssh`) runs `install.sh` in a pinned Debian 10 container with OpenSSH 7.9 and asserts the exit code, the message and that nothing was fetched.
 5. `--tls direct` with a real certificate for the host. Expected: starts; `kill -HUP $(pidof sm)` after replacing the certificate picks up the new one without restart.
 6. Reboot the VM. Expected: the service comes back; `sm doctor` (as root) is healthy.
 7. Run the default mode: `bash install.sh` with no mode, on a headless VM. Expected since M3: `auto` finds no desktop and no Proxmox host, asks on a terminal whether to install the server (yes runs `server`), and without a terminal exits 2 asking for `SUPERMGMT_MODE`.
@@ -55,6 +55,8 @@ On macOS, record the version (`sw_vers`). `$SM` is the release build.
 5. Run with the keychain locked (lock it in Keychain Access first). Expected: a clear error or the 0600-file fallback with the location printed, never a silent success.
 
 ## 4. Linux Secret Service (`secret-tool`)
+
+Partly automated: `make keyring-test` (CI job `keyring-test`) runs `TestSecretServiceRoundTrip` against a real gnome-keyring, unlocked non-interactively in a D-Bus session in a container. It stores, reads (through `secret-tool lookup` and through the client's own store), replaces and deletes the credential and checks that no credentials file is written (steps 1 and 2 on that keyring). It does not cover KeePassXC, a real desktop login (no prompt in a new shell), the headless fallback (unit tests only) or the `ps` check of step 4.
 
 On a desktop Linux with GNOME Keyring or KeePassXC and `secret-tool` installed (record distribution and keyring):
 
