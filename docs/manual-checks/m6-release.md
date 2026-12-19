@@ -12,7 +12,7 @@ Owner only, one time. Follow check 0 of [m2-handoff.md](m2-handoff.md#0-release-
 
 1. The key, the `release` environment (required reviewer, deployment restricted to `v*` and `main`) and the secret `SM_RELEASE_SIGNING_KEY` exist.
 2. The public key is in both trust blocks (`install.sh`, `scripts/join.sh`) and the diff was read by a person.
-3. The fingerprint is published out of band: in `SECURITY.md` and `docs/installation.md` at the signed tag, and in the release notes.
+3. The fingerprint is published out of band: in `SECURITY.md` and `docs/installation.md` at the signed tag, and in the release notes. Since the change that added it, `sign-publish` writes the fingerprints of the keys in the trust block of `install.sh` (`packaging/release/key-fingerprints.sh`) at the top of the release notes and stops the release when none of them is the one in `SECURITY.md`; read the notes of the next tag to confirm (the `v0.1.0-rc.4` notes predate it).
 
 Expected: a release candidate (section 2) installs on a clean machine with `SUPERMGMT_CHANNEL=beta`.
 
@@ -24,7 +24,7 @@ Procedure: [releasing.md](../releasing.md#cutting-a-release). The scripts and th
 2. `nightly` has to have succeeded on that commit: dispatch `nightly.yml` on the candidate before tagging, and note how long it took (the fuzz shards have a 60 minute budget that no run has measured).
 3. `sign-publish` runs `check.sh` (notices and SBOM against the compiled binary) and `verify-provenance.sh`. The attestation predicate field names and the `builder.id` format are assumed from the SLSA v1 convention. If `verify-provenance.sh` rejects a genuine statement, the script is wrong, not the release: record the real statement and fix the script.
 4. The SBOM module names written by the real syft match what `sbom-check.sh` expects.
-5. `gh attestation verify sm_<version>_linux_amd64.tar.gz --repo autarquico/supermgmt` verifies.
+5. `gh attestation verify sm_<version>_linux_amd64.tar.gz --repo autarquico/supermgmt` verifies. `sign-publish` now runs the same command, after publishing, on every published archive and on `checksums.txt` downloaded back from the release (step "the published archives verify against their attestation"), so a failing run of the next tag is the evidence; running it by hand from another machine remains yours.
 6. Dispatch `channels.yml`, approve it, and install the release candidate with the beta channel.
 7. Yank rehearsal: make the candidate a draft, dispatch `channels.yml`, and confirm the pointer moves back and `SUPERMGMT_VERSION=<tag>` fails with a download error.
 
@@ -59,6 +59,8 @@ The jobs `e2e-lifecycle-container`, `e2e-lifecycle-linux`, `e2e-lifecycle-macos`
 ## 6. Upgrade from an authentic signed release
 
 The CI upgrade tests build an older milestone from its merge commit under a synthetic version. Signed tags exist since `v0.1.0-rc.1`: install one on a clean machine, then upgrade it to the next build with `sm install upgrade`, and restore a backup archive written by the tagged binary. Expected: it migrates, the data is intact, the archive restores.
+
+The upgrade and the restore of a tagged binary's archive are automated: `TestM6_UpgradeChainFromPublishedRelease` (job `e2e-chain`) downloads the published pre-release named by `SM_E2E_PUBLISHED_TAG` in `ci.yml`, checks `checksums.txt` against the key embedded in `install.sh` and the archive against `checksums.txt`, installs it as a server in a Debian systemd container, has it write an offline backup, upgrades it to the build under test and restores that backup. What stays manual: a clean *machine* (not a container) and a release the maintainer chose to install by hand.
 
 ## 7. Third-party notices: legal reading
 
@@ -95,7 +97,7 @@ Owner only. Record a screenshot or the `gh api` output for each.
 
 ## 12. Downgrade to a pre-M6 binary (stated limitation)
 
-`sm install upgrade --allow-downgrade` to a build older than M6 leaves the offline audit record in `<DataDir>/audit-pending/` because that binary cannot import it. Confirm: after such a downgrade the file is present; after the next start of an M6 or newer binary the event `instance.downgrade_authorized` appears once and the file is gone. This is a limitation, not a defect to close: it is listed as unresolved in the [release checklist](../release-checklist.md#unresolved-items-and-stated-limitations).
+`sm install upgrade --allow-downgrade` to a build older than M6 leaves the offline audit record in `<DataDir>/audit-pending/` because that binary cannot import it. Confirm: after such a downgrade the file is present; after the next start of an M6 or newer binary the event `instance.downgrade_authorized` appears once and the file is gone. The mechanics are automated by `TestM6_UpgradeChainDowngradeToPreM6IsAuditedOnceByTheNextM6Start` (job `e2e-chain`): the M3 code, labelled as a lower version, is installed with `--allow-downgrade` on the M2 release's data, the record stays pending while it runs, and the first start of a build with the importer records `instance.downgrade_authorized` once, deletes the file, and a restart records nothing more. A pre-M6 binary cannot run on a database an M6 build already migrated (the schema is newer than it supports), so the real-world order of this section's first sentence needs the data to be older than M6; the test uses the M2 data for that reason. The row stays for a run on a real host. This is a limitation, not a defect to close: it is listed as unresolved in the [release checklist](../release-checklist.md#unresolved-items-and-stated-limitations).
 
 ## 13. Nightly and flake loops
 

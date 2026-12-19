@@ -682,5 +682,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: M2 fixture world upgraded to the latest release in one jump
+      - name: M2 fixture world and a published pre-release upgraded to the latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SM_E2E_PUBLISHED_TAG: v0.1.0-rc.5 # the newest published pre-release; move it when a newer one ships
         run: make e2e-chain

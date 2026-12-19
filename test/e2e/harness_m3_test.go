@@ -165,16 +165,23 @@ type upgradeHost struct {
 
 func newPreviousServer(t *testing.T) *upgradeHost {
 	t.Helper()
+	return newServerFrom(t, previousSM(t), prevVersion)
+}
+
+// newServerFrom is a clean host with the sm at binary (it reports version) installed as a server,
+// with an administrator, an API token and the instance key.
+func newServerFrom(t *testing.T, binary, version string) *upgradeHost {
+	t.Helper()
 	ctx := context.Background()
 	srv := harness.NewServerHost(t, harness.NewNetwork(t), harness.NewCA(t), harness.ServerOptions{Mode: harness.Direct})
 	c := srv.C
-	c.CopyRoot(ctx, previousSM(t), prevBinary)
+	c.CopyRoot(ctx, binary, prevBinary)
 	c.MustExec(ctx, "chmod", "0755", prevBinary)
 	res := c.Env(ctx, "", map[string]string{"SUPERMGMT_NONINTERACTIVE": "1"}, prevBinary, "install", "server",
 		"--tls", "direct", "--tls-cert", "/opt/tls/server.crt", "--tls-key", "/opt/tls/server.key",
 		"--public-url", srv.URL, "--listen", "0.0.0.0:8443", "--yes")
 	if res.Code != 0 {
-		t.Fatalf("%s install server exited %d\n%s", prevVersion, res.Code, res.Output())
+		t.Fatalf("%s install server exited %d\n%s", version, res.Code, res.Output())
 	}
 	srv.WaitReady(ctx)
 
@@ -184,7 +191,7 @@ func newPreviousServer(t *testing.T) *upgradeHost {
 	api := srv.Typed(h.token)
 	issued, err := api.CreateToken(ctx, wire.CreateTokenRequest{Name: "automation", ExpiresAt: harness.Now().Add(30 * 24 * time.Hour)})
 	if err != nil {
-		t.Fatalf("create an API token on %s: %v", prevVersion, err)
+		t.Fatalf("create an API token on %s: %v", version, err)
 	}
 	h.issued = issued.Value
 	key, err := api.SSHKey(ctx)
@@ -192,8 +199,8 @@ func newPreviousServer(t *testing.T) *upgradeHost {
 		t.Fatal(err)
 	}
 	h.sshFP = key.FingerprintSHA256
-	if got := h.installedVersion(ctx); got != prevVersion {
-		t.Fatalf("the installed server reports %q, want %s", got, prevVersion)
+	if got := h.installedVersion(ctx); got != version {
+		t.Fatalf("the installed server reports %q, want %s", got, version)
 	}
 	return h
 }
