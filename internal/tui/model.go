@@ -130,9 +130,11 @@ type Model struct {
 	notice     notice
 	prompt     *prompt
 	confirm    *confirmation
-	acting     bool // a mutation is in flight: further ones wait
-	handingOff bool // a session is being issued or ended: input is ignored
-	planSeq    int  // identifies the confirmation a plan reply belongs to
+	acting     bool      // a mutation is in flight: further ones wait
+	handingOff bool      // a session is being issued or ended: input is ignored
+	handedBack time.Time // when the last handoff ended
+	wallClock  domain.Clock
+	planSeq    int // identifies the confirmation a plan reply belongs to
 	input      textinput.Model
 
 	asst assistantState
@@ -162,7 +164,8 @@ func New(api API, o Options) *Model {
 		width: 80, height: 24, screen: screenDashboard,
 		loads: map[loadKey]*loadState{}, svcCache: map[domain.ID][]wire.Service{},
 		logsView: viewport.New(), input: input, asst: newAssistantState(),
-		apps: appsState{logs: appLogs{view: viewport.New()}},
+		apps:      appsState{logs: appLogs{view: viewport.New()}},
+		wallClock: domain.SystemClock{},
 	}
 	m.sizeAssistant()
 	return m
