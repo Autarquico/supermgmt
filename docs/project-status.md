@@ -1,6 +1,6 @@
 # Project status and what is verified
 
-SuperMgmt is **pre-alpha. No stable release yet.** Signed pre-releases exist, the latest `v0.1.0-rc.4`. `install.sh` has been run from a published pre-release on one clean machine only (an Intel Mac, local mode), not yet on Linux, so [build `sm` from source](getting-started.md). On 2026-11-05 `v0.1.0-rc.4` was checked by hand on one real Proxmox VE 9.1.1 host and one real Cloudflare account ([results](manual-checks/results-2026-11-05-rc4.md)); the defects found there are fixed, and the fixes have not been run on a real host. The code for the first version is written; most checks that need real hosts, real services and people are still open.
+SuperMgmt is **pre-alpha. No stable release yet.** Signed pre-releases exist, the latest `v0.1.0-rc.5`. `install.sh` has been run from a published pre-release on one clean machine only (an Intel Mac, local mode), not yet on Linux, so [build `sm` from source](getting-started.md). On 2026-11-05 `v0.1.0-rc.4` was checked by hand on one real Proxmox VE 9.1.1 host and one real Cloudflare account ([results](manual-checks/results-2026-11-05-rc4.md)); the defects found there are fixed, and the fixes have not been run on a real host. The code for the first version is written; most checks that need real hosts, real services and people are still open.
 
 This is the canonical page for what is verified. Other pages carry a one-line status and link here. When this page and another page disagree, this page is the one to fix.
 

@@ -1,6 +1,6 @@
 # Manual checks: Cloudflare Tunnel with a real account
 
-**Status: PARTLY RUN** on a real account, 2026-11-05 ([results of 2026-11-05](results-2026-11-05-rc4.md)); the defects it found are fixed but not re-run on a real host, and the rows not listed there are still not run. The tunnel feature was verified only against a hand-written Cloudflare API fake (`internal/providers/cloudflare/cffake`) and a fake `cloudflared` that forwards to a test SSH server. Those prove SuperMgmt's state machine, its ordering, its secret handling and its seams; they do not prove what Cloudflare or the real `cloudflared` do. The feature stays **experimental** until every row below is done and the results are written in [Project status](../project-status.md). Where a row says "record", write what you saw, even when it differs from the expectation, and fix the code or the docs.
+**Status: PARTLY RUN** on a real account, 2026-11-05 ([results of 2026-11-05](results-2026-11-05-rc4.md)) and 2026-12-16 ([results of 2026-12-16](results-2026-12-16-rc5.md)): D9 is confirmed fixed; 10.4 fails (#170), and the rows listed as not run in both files are still not run. The tunnel feature was verified only against a hand-written Cloudflare API fake (`internal/providers/cloudflare/cffake`) and a fake `cloudflared` that forwards to a test SSH server. Those prove SuperMgmt's state machine, its ordering, its secret handling and its seams; they do not prove what Cloudflare or the real `cloudflared` do. The feature stays **experimental** until every row below is done and the results are written in [Project status](../project-status.md). Where a row says "record", write what you saw, even when it differs from the expectation, and fix the code or the docs.
 
 Use a throwaway Cloudflare account (or a zone you can wreck), a SuperMgmt instance in local or server mode, and two lab nodes: one **Debian 13** and one **Ubuntu 24.04**, both set up already (`sm nodes setup`), reachable directly, with your own SSH key authorised for an admin account. You need a second Cloudflare-visible identity that is **not** in `owner_emails` (a second email address you can receive mail on).
 
@@ -125,3 +125,23 @@ Run on a Debian 13 and an Ubuntu 24.04 node. The unit was written from the syste
 ## Result
 
 Fill in per row: the date, the SuperMgmt version, the `cloudflared` version and the outcome. A row whose expectation failed is a defect or a documentation error: open an issue and do not move the claim in [Project status](../project-status.md) from "tested against fakes" until it is closed.
+
+### 2026-11-05: `v0.1.0-rc.4`, `cloudflared` 2026.10.7 on the nodes, 2026.10.3 on the laptop
+
+Copied from [the results of that run](results-2026-11-05-rc4.md#cloudflare-tunnel), where the environment is described. Rows not listed were not run. The defects found are fixed; none of these rows has been re-run with the fixes.
+
+| Row | Result | Notes |
+|---|---|---|
+| 1.1 | not reported | permission labels not written down |
+| 2.1 | pass | key fingerprint matches the pin; the key has no expiry |
+| 2.2–2.4 | pass | both nodes; keyring identical to the published key |
+| 3.1, 3.4–3.6 | pass | Debian (root) and Ubuntu (sudo admin); with SSH dropped: probe, logs and restart go through the tunnel |
+| 3.2, 3.3 | pass | objects and names as documented; the application allows exactly the One-time PIN provider |
+| 3.7 | pass | same tunnel, no restart, no duplicates |
+| 3.8 | inconclusive | application and DNS record appeared within the same 3 s sample |
+| 4.2, 11.2 | pass | `302` to `/cdn-cgi/access/login/<host>`; the daemon rule matches that path |
+| 5.1 | pass | session arrives from `::1`; see D24 for the exit message |
+| 5.2 | pass | a non-owner address receives no One-time PIN |
+| 6.1, 10.1–10.3 | pass | exposure 3.0; no token in the journal; only the expected ICMP proxy warning |
+| 7.1, 7.2 | pass | node direct, files and package gone, DNS/application/tunnel deleted, policies and service token kept |
+| Re-enable after disable | fail, then pass | fails 3/3 one minute after a disable (D9) |
