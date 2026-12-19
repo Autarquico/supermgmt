@@ -35,8 +35,8 @@ There is no CLI command for `btop` either: `sm ssh <node>` opens a shell and `sm
 - **bmon is a session tool like btop.** The probe also detects `bmon`, discovery records `tool.bmon`, and the wire, OpenAPI, client argv and database set admit `bmon`. The remote command is the fixed literal `bmon`, with no shell and no arguments. SuperMgmt never installs it: `requireTool` (`internal/app/sessions.go:93-104`) already refuses a tool whose `tool.<name>` capability is absent, with `CAPABILITY_UNAVAILABLE`.
 - **Migration.** A new migration rebuilds `interactive_sessions` with `bmon` added to the `CHECK`, keeping every row, column, constraint and index, following the rebuild pattern of `000010` and `000011`. `ProbeFormatVersion` stays 1: the `tools` section is still one name per line.
 - **Node screen keys.** `t` opens btop and `b` opens bmon on the selected node, from the Node screen and from the Resources tree, like `s` and `d`. A Proxmox guest refuses them with the same message as `s`, `d` and `p`.
-- **Direct palette commands.** `btop <node>` and `bmon <node>` open the tool. `ssh <node> btop` and `ssh <node> bmon` keep working. The palette hint, the shortcut line and Help list both.
-- **Missing tool.** When the node lacks `tool.btop` or `tool.bmon`, the TUI does not open a session: it says the tool is not installed, that SuperMgmt never installs it, and links its installation guide, as it does for lazydocker. An exit code 127 from the session says the same.
+- **Direct palette commands.** `btop <node>` and `bmon <node>` open the tool and take exactly one argument, checked before the node is resolved. A Proxmox guest gets the same message as with the keys. `ssh <node> [tool]` is unchanged and also accepts `bmon`. The palette hint, the shortcut line, the Node and Resources key hints and Help list both, early enough to show at 80x24.
+- **Missing tool.** When the node lacks `tool.btop` or `tool.bmon`, the TUI does not open a session: it says the tool is not installed, that SuperMgmt never installs it, and links its installation guide, as it does for lazydocker, with the link visible at 80 columns. An exit code 127 from the session, or the server refusing the session because the tool is not installed (a stale capability in the TUI), says the same; any other error keeps its current handling.
 - **Docs.** `docs/tui.md` (palette table, sessions section, keys), `docs/security.md:146` (the fixed literals) and Help.
 
 **No entra:**
@@ -84,9 +84,9 @@ There is no CLI command for `btop` either: `sm ssh <node>` opens a shell and `sm
 - **Then** the API answers `CAPABILITY_UNAVAILABLE` "bmon is not installed on the node" and records no session
 
 ### Scenario: databases from earlier versions migrate
-- **Given** a database at each earlier schema fixture (`test/fixtures/migrations/m1` to `m5`) with interactive sessions recorded
+- **Given** a temporary copy of each earlier schema fixture (`test/fixtures/migrations/m1` to `m5`, never modified, ADR-0035) with issued, ended and abandoned interactive sessions seeded into it, and a database at schema 16 with the same sessions
 - **When** the new binary migrates it
-- **Then** every session row is kept unchanged, the schema matches `schema.golden`, and a `bmon` session can be recorded while an unknown tool is still refused by the `CHECK`
+- **Then** every session row is kept unchanged in all its columns, the schema matches `schema.golden`, and a raw insert of a `bmon` session succeeds while an unknown tool is refused by the `CHECK`
 
 ## Notas técnicas / riesgos
 
