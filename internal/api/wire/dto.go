@@ -261,10 +261,11 @@ const (
 	ToolShell      Tool = "shell"
 	ToolLazydocker Tool = "lazydocker"
 	ToolBtop       Tool = "btop"
+	ToolBmon       Tool = "bmon"
 	ToolTmux       Tool = "tmux"
 )
 
-func AllTools() []Tool { return []Tool{ToolShell, ToolLazydocker, ToolBtop, ToolTmux} }
+func AllTools() []Tool { return []Tool{ToolShell, ToolLazydocker, ToolBtop, ToolBmon, ToolTmux} }
 
 type SessionState string
 

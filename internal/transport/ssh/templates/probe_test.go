@@ -2,7 +2,9 @@ package templates
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -51,5 +53,49 @@ func TestProbeDoesNotDependOnTheLoginShell(t *testing.T) {
 	cmd, _ := Render("probe", nil)
 	if !strings.HasPrefix(cmd.Line, "sh -c ") {
 		t.Errorf("line starts %q", cmd.Line[:20])
+	}
+}
+
+// TestProbeListsBmonOnlyWhenItIsOnThePath runs the probe with a PATH holding
+// just the commands it needs, with and without a bmon executable.
+func TestProbeListsBmonOnlyWhenItIsOnThePath(t *testing.T) {
+	cmd, err := Render("probe", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	probedTools := func(withBmon bool) []string {
+		bin := t.TempDir()
+		for _, name := range []string{"sh", "uname", "cat", "head", "id", "df", "sed", "awk", "grep", "tr", "cut"} {
+			if path, err := exec.LookPath(name); err == nil {
+				if err := os.Symlink(path, filepath.Join(bin, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if withBmon {
+			if err := os.WriteFile(filepath.Join(bin, "bmon"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		c := exec.CommandContext(context.Background(), "/bin/sh", "-c", cmd.Line)
+		c.Env = []string{"PATH=" + bin}
+		out, _ := c.Output()
+		var tools []string
+		in := false
+		for _, line := range strings.Split(string(out), "\n") {
+			if name, ok := strings.CutPrefix(line, "@@"); ok {
+				in = name == "tools"
+			} else if in && line != "" {
+				tools = append(tools, line)
+			}
+		}
+		return tools
+	}
+
+	if got := probedTools(true); !slices.Contains(got, "bmon") {
+		t.Errorf("tools with bmon on PATH = %v", got)
+	}
+	if got := probedTools(false); slices.Contains(got, "bmon") {
+		t.Errorf("tools without bmon on PATH = %v", got)
 	}
 }

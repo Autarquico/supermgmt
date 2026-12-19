@@ -143,7 +143,7 @@ Grant it only on nodes where handing SuperMgmt root is acceptable, and treat any
 - `-F /dev/null`: your `~/.ssh/config` and the system config are not read.
 - A temporary `known_hosts` containing only the node's pinned key under `HostKeyAlias=sm-<node id>`, with `UserKnownHostsFile` pointing at it, `GlobalKnownHostsFile=/dev/null`, `StrictHostKeyChecking=yes`, `UpdateHostKeys=no` and `CheckHostIP=no`. The file is removed when the session ends.
 - `ProxyCommand=none` (on a [Cloudflare tunnel node](#cloudflare-tunnel-nodes) the client's own `cloudflared access ssh` for the validated hostname), `ProxyJump=none`, `KnownHostsCommand=none`, `ControlMaster=no`, `ControlPath=none`, `PermitLocalCommand=no`.
-- No shell is involved: the arguments are validated again on the client and passed as an argv. The remote command is a fixed literal (none for a shell, `lazydocker`, `btop` or `tmux`).
+- No shell is involved: the arguments are validated again on the client and passed as an argv. The remote command is a fixed literal (none for a shell, `lazydocker`, `btop`, `bmon` or `tmux`).
 
 The session is issued and ended through the API, so it is audited with the exit code. What stays yours: the credential `ssh` picks (your agent and OpenSSH's default identity handling), and everything you type in the remote shell. The shell is as privileged as `admin_user`, and SuperMgmt does not restrict or record it. SuperMgmt never installs `lazydocker`; when it is missing the TUI shows where to get it.
 

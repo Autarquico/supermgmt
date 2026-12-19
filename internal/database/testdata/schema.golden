@@ -218,7 +218,7 @@ CREATE TABLE interactive_sessions (
     id          TEXT PRIMARY KEY,
     identity_id TEXT NOT NULL REFERENCES identities (id),
     node_id     TEXT NOT NULL REFERENCES nodes (id),
-    tool        TEXT NOT NULL CHECK (tool IN ('shell', 'lazydocker', 'btop', 'tmux')),
+    tool        TEXT NOT NULL CHECK (tool IN ('shell', 'lazydocker', 'btop', 'bmon', 'tmux')),
     state       TEXT NOT NULL CHECK (state IN ('issued', 'ended', 'abandoned')),
     exit_code   INTEGER,
     end_reason  TEXT CHECK (end_reason IN ('exited', 'launch_failed', 'abandoned')),

@@ -10,7 +10,7 @@
 │ j k / arrows  move; g top, G bottom                                          │
 │ enter / esc   open the selected item / back                                  │
 │ v / l         services of the node / logs of the service                     │
-│ s / d         SSH shell on the node (your own credentials) / lazydocker      │
+│ s d t b       SSH shell (your own credentials), lazydocker, btop, bmon       │
 │ p             probe the node (Node screen)                                   │
 │ R S X         restart, start, stop the service (opens a plan to confirm)     │
 │ A R           approve or reject the plan on screen (Approvals)               │

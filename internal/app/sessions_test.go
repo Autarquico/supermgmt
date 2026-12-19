@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,5 +147,24 @@ func TestSessionsLeftOpenAreAbandonedBySweep(t *testing.T) {
 	}
 	if ev := f.events("node.session.abandoned"); len(ev) != 1 || ev[0].ActorType != domain.ActorSystem {
 		t.Errorf("events = %+v", ev)
+	}
+}
+
+func TestOpeningBmonIsRefusedWithoutItsCapabilityAndRecordsNoSession(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.sessions(t)
+
+	_, _, err := s.Open(context.Background(), f.caller(f.alice), f.node.ID, string(wire.ToolBmon))
+
+	if smerr.CodeOf(err) != smerr.CodeCapabilityUnavailable || !strings.Contains(err.Error(), "bmon is not installed on the node") {
+		t.Errorf("Open bmon = %v; want CAPABILITY_UNAVAILABLE, bmon is not installed on the node", err)
+	}
+	if len(f.events("node.session.opened")) != 0 {
+		t.Error("a refused open recorded a session")
+	}
+	f.toolCapability("tool.bmon", true)
+	if _, _, err := s.Open(context.Background(), f.caller(f.alice), f.node.ID, string(wire.ToolBmon)); err != nil {
+		t.Errorf("Open bmon with tool.bmon = %v", err)
 	}
 }

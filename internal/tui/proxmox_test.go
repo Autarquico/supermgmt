@@ -306,11 +306,11 @@ func TestKeyHintsOfAGuestOfferNoSessionKeys(t *testing.T) {
 	h.press("2")
 
 	h.selectNode("web")
-	lacks(t, h.m.keyHints(), "s ssh")
+	lacks(t, h.m.keyHints(120), "s ssh")
 
 	h.press("g")
 	h.selectNode("pve1")
-	contains(t, h.m.keyHints(), "s ssh")
+	contains(t, h.m.keyHints(120), "s ssh")
 }
 
 func TestGoldenDashboardWithGuests(t *testing.T) {

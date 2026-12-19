@@ -21,6 +21,7 @@ const (
 	ToolShell      SessionTool = "shell"
 	ToolLazydocker SessionTool = "lazydocker"
 	ToolBtop       SessionTool = "btop"
+	ToolBmon       SessionTool = "bmon"
 	ToolTmux       SessionTool = "tmux"
 
 	SessionIssued    SessionState = "issued"
@@ -33,7 +34,7 @@ const (
 )
 
 func AllSessionTools() []SessionTool {
-	return []SessionTool{ToolShell, ToolLazydocker, ToolBtop, ToolTmux}
+	return []SessionTool{ToolShell, ToolLazydocker, ToolBtop, ToolBmon, ToolTmux}
 }
 
 func AllSessionStates() []SessionState {

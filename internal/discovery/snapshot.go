@@ -86,7 +86,7 @@ func (d Docker) Reachable() bool { return d.ServerVersion != "" }
 
 // Tools are the interactive helper binaries the probe looked for.
 type Tools struct {
-	Lazydocker, Btop, Tmux bool
+	Lazydocker, Btop, Bmon, Tmux bool
 }
 
 // ProbedAs is the setup state seen from the probing session.

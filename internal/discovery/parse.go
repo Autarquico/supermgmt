@@ -304,7 +304,7 @@ func parseDocker(lines []string) Docker {
 func parseTools(lines []string) Tools {
 	var t Tools
 	flags := map[string]*bool{
-		"lazydocker": &t.Lazydocker, "btop": &t.Btop, "tmux": &t.Tmux,
+		"lazydocker": &t.Lazydocker, "btop": &t.Btop, "bmon": &t.Bmon, "tmux": &t.Tmux,
 	}
 	for _, name := range nonEmptyLines(lines) {
 		if flag, ok := flags[name]; ok {

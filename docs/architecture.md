@@ -45,7 +45,7 @@ Connector/Provider
         └──── Environment
 ```
 
-The database holds providers, nodes, runtimes, services, environments, identities, roles, plans, jobs, approvals, intents, locks, observations, events, secrets and node routes. Embedded migrations `000001_initial` to `000014_retire_deployments` build the schema; `000014` drops the tables of the retired deployments, apps and GitHub connector. `000007_cloudflare_tunnels` adds `tunnel_operations` (per node and generation: account, zone, phase and every Cloudflare object ID the tunnel jobs created) and `cloudflare_state` (the instance's Access service token and policy IDs).
+The database holds providers, nodes, runtimes, services, environments, identities, roles, plans, jobs, approvals, intents, locks, observations, events, secrets and node routes. Embedded migrations `000001_initial` to `000017_bmon_sessions` build the schema; `000014` drops the tables of the retired deployments, apps and GitHub connector. `000007_cloudflare_tunnels` adds `tunnel_operations` (per node and generation: account, zone, phase and every Cloudflare object ID the tunnel jobs created) and `cloudflare_state` (the instance's Access service token and policy IDs).
 
 Configured state and observed state are kept apart. Configured resources carry one `spec_revision`, which increments only when desired state changes and is used for optimistic concurrency. Observations (reachability, metrics, versions) live in separate records and never bump it. Consequence: periodic discovery does not invalidate approvals.
 
