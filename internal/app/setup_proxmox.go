@@ -280,40 +280,62 @@ func discoverTLSServerName(ctx context.Context, dial func(context.Context) (net.
 }
 
 // discoverSystemTrustedName is the fallback: the first concrete DNS name of the
-// served leaf that the system roots verify the served chain for, with the pool
-// that verified it. Each name is checked locally against the one captured chain.
+// host's configured leaf for which the API's chain verifies against the system
+// roots and the leaf served is that very certificate, with the pool that
+// verified it. The names come from the file read over the pinned connection,
+// never from the peer; each is one fully verified handshake.
 func discoverSystemTrustedName(ctx context.Context, dial func(context.Context) (net.Conn, error), roots SystemRoots, px systemd.ProxmoxOutcome) (string, *x509.CertPool, error) {
-	chain, err := servedChain(ctx, dial)
+	configured, err := x509.ParseCertificate(servedLeafDER(px.ServedLeafPEM))
 	if err != nil {
-		return "", nil, err
-	}
-	leaf := chain[0]
-	if !isHostsServedLeaf(leaf, px.ServedLeafPEM) {
-		return "", nil, smerr.New(smerr.CodeCapabilityUnavailable, "",
-			"the certificate the API serves is not the one the host is configured with; it names: "+namesOf(leaf))
+		return "", nil, smerr.New(smerr.CodeCapabilityUnavailable, "", "the host's pveproxy-ssl.pem holds no readable certificate")
 	}
 	pool, err := roots.Load()
 	if err != nil {
 		return "", nil, err
 	}
-	intermediates := x509.NewCertPool()
-	for _, c := range chain[1:] {
-		intermediates.AddCert(c)
-	}
-	for _, name := range concreteDNSNames(leaf) {
-		if _, err := leaf.Verify(x509.VerifyOptions{DNSName: name, Roots: pool, Intermediates: intermediates}); err == nil {
+	for _, name := range concreteDNSNames(configured) {
+		var other *x509.Certificate
+		err := handshake(ctx, dial, &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			RootCAs:    pool,
+			ServerName: name,
+			VerifyConnection: func(state tls.ConnectionState) error {
+				// A verified client handshake always carries the peer's leaf.
+				if leaf := state.PeerCertificates[0]; !bytes.Equal(leaf.Raw, configured.Raw) {
+					other = leaf
+					return errNotConfiguredLeaf
+				}
+				return nil
+			},
+		})
+		if other == nil {
+			other = refusedLeaf(err)
+		}
+		switch {
+		case other != nil && !bytes.Equal(other.Raw, configured.Raw):
+			return "", nil, smerr.New(smerr.CodeCapabilityUnavailable, "",
+				"the certificate the API serves is not the one the host is configured with; it names: "+namesOf(other))
+		case err == nil:
 			return name, pool, nil
+		case !isVerificationFailure(err):
+			return "", nil, err
 		}
 	}
 	return "", nil, smerr.New(smerr.CodeCapabilityUnavailable, "",
-		"neither the cluster CA nor the system roots verify the Proxmox API certificate; it names: "+namesOf(leaf))
+		"neither the cluster CA nor the system roots verify the Proxmox API certificate; it names: "+namesOf(configured))
 }
 
-// isHostsServedLeaf is true when leaf is the certificate of servedPEM.
-func isHostsServedLeaf(leaf *x509.Certificate, servedPEM string) bool {
-	der := servedLeafDER(servedPEM)
-	return der != nil && bytes.Equal(der, leaf.Raw)
+// refusedLeaf is the leaf a failed verification refused, nil for any other error.
+func refusedLeaf(err error) *x509.Certificate {
+	var failure *tls.CertificateVerificationError
+	if errors.As(err, &failure) && len(failure.UnverifiedCertificates) > 0 {
+		return failure.UnverifiedCertificates[0]
+	}
+	return nil
 }
+
+// errNotConfiguredLeaf ends a handshake whose verified leaf is not the host's file.
+var errNotConfiguredLeaf = errors.New("the served leaf is not the host's pveproxy-ssl.pem")
 
 // servedLeafDER is the DER of the certificate in servedPEM, nil when it holds none.
 func servedLeafDER(servedPEM string) []byte {
@@ -357,29 +379,6 @@ func isConcreteHostName(n string) bool {
 // notLDH is true for a rune outside letters, digits and the hyphen.
 func notLDH(r rune) bool {
 	return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-'
-}
-
-// servedChain captures the chain the API presents, verifying nothing: the caller
-// does, against what it trusts.
-func servedChain(ctx context.Context, dial func(context.Context) (net.Conn, error)) ([]*x509.Certificate, error) {
-	var chain []*x509.Certificate
-	config := &tls.Config{
-		MinVersion: tls.VersionTLS12,
-		//nolint:gosec // G402: nothing is trusted from this handshake; the chain is verified by the caller
-		InsecureSkipVerify: true,
-		// VerifyConnection runs on full and resumed handshakes alike.
-		VerifyConnection: func(state tls.ConnectionState) error {
-			chain = state.PeerCertificates
-			return nil
-		},
-	}
-	if err := handshake(ctx, dial, config); err != nil {
-		return nil, err
-	}
-	if len(chain) == 0 {
-		return nil, smerr.New(smerr.CodeCapabilityUnavailable, "", "the Proxmox API presented no certificate")
-	}
-	return chain, nil
 }
 
 // handshake runs one TLS handshake over a fresh relay and closes it. A

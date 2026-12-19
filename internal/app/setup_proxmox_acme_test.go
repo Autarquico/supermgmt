@@ -123,6 +123,21 @@ func TestProxmoxSetupRefusesAPublicLeafThatIsNotTheOneTheHostIsConfiguredWith(t 
 	ps.requireNothingRecordedAndNoTokenSent()
 }
 
+func TestProxmoxSetupNamesTheServedLeafWhenItIsAnotherHostsThatDoesNotVerify(t *testing.T) {
+	public := newPVECA(t)
+	ps := newProxmoxSetting(t, []string{"localhost"})
+	ps.servesPublicLeaf(public.issue(t, []string{"evil.example.com"}), poolOf(public))
+	ps.dialer.as("admin").reply(templates.PVEServedCertStep+templates.SudoVariantSuffix, leafPEM(public.issue(t, []string{"pve1.example.com"})))
+
+	err := ps.setupProxmox()
+
+	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
+	if !strings.Contains(err.Error(), "not the one the host is configured with") || !strings.Contains(err.Error(), "evil.example.com") {
+		t.Errorf("error = %v", err)
+	}
+	ps.requireNothingRecordedAndNoTokenSent()
+}
+
 func TestProxmoxSetupWithoutAServedFileHasNoSystemFallback(t *testing.T) {
 	public := newPVECA(t)
 	ps := newProxmoxSetting(t, []string{"localhost"})
@@ -163,15 +178,17 @@ func TestProxmoxSetupRefusesALeafSwappedAfterDiscoveryWithoutSendingTheToken(t *
 	ps.servesPublicLeaf(hosts, poolOf(public))
 	genuine := ps.api
 	other := newPVEAPI(t, public.issue(t, []string{"pve1.example.com"}), func() string { return "unused" })
-	// Loading the system roots is the last step of discovery: every relay after it is the proof's.
-	var discovered atomic.Bool
+	// After loading the system roots, discovery makes one handshake per name; the
+	// leaf names one, so every relay after that is the proof's.
+	var loaded atomic.Bool
+	var relaysSinceLoad atomic.Int32
 	system := poolOf(public)
 	ps.handler.roots = func() (*x509.CertPool, error) {
-		discovered.Store(true)
+		loaded.Store(true)
 		return system()
 	}
 	ps.dialer.relay = func(ctx context.Context, target ssh.Target, relay templates.Relay) (net.Conn, error) {
-		if discovered.Load() {
+		if loaded.Load() && relaysSinceLoad.Add(1) > 1 {
 			return other.relay(ctx, target, relay)
 		}
 		return genuine.relay(ctx, target, relay)
@@ -180,7 +197,7 @@ func TestProxmoxSetupRefusesALeafSwappedAfterDiscoveryWithoutSendingTheToken(t *
 	err := ps.setupProxmox()
 
 	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
-	if !discovered.Load() || !strings.Contains(err.Error(), "not the one expected") {
+	if relaysSinceLoad.Load() < 2 || !strings.Contains(err.Error(), "not the one expected") {
 		t.Errorf("the proof did not refuse the swapped leaf: %v", err)
 	}
 	if got := other.authorizations(); len(got) != 0 {
