@@ -103,3 +103,39 @@ func TestSetupMetaProxmoxStateRoundTripsAndOlderVersionsReadAsNone(t *testing.T)
 		}
 	}
 }
+
+func TestProxmoxMetaTLSTrust(t *testing.T) {
+	raw, err := json.Marshal(ProxmoxMeta{TLSTrust: TLSTrustSystem})
+	if err != nil || !strings.Contains(string(raw), `"tls_trust":"system"`) {
+		t.Fatalf("json = %s, err = %v", raw, err)
+	}
+	var back ProxmoxMeta
+	if err := json.Unmarshal(raw, &back); err != nil || back.TLSTrust != TLSTrustSystem {
+		t.Fatalf("round trip = %+v, err = %v", back, err)
+	}
+	var legacy ProxmoxMeta
+	if err := json.Unmarshal([]byte(`{"ca_pem":"x","token_ref":"r"}`), &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := legacy.EffectiveTLSTrust(); err != nil || got != TLSTrustClusterCA {
+		t.Errorf("legacy trust = %q, err = %v", got, err)
+	}
+	if got, err := (ProxmoxMeta{TLSTrust: TLSTrustSystem}).EffectiveTLSTrust(); err != nil || got != TLSTrustSystem {
+		t.Errorf("system trust = %q, err = %v", got, err)
+	}
+	if _, err := (ProxmoxMeta{TLSTrust: "bogus"}).EffectiveTLSTrust(); err == nil {
+		t.Error("an unknown trust was accepted")
+	}
+	if strings.Contains(mustJSON(t, ProxmoxMeta{}), "tls_trust") {
+		t.Error("an unset trust was written")
+	}
+}
+
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}

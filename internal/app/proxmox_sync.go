@@ -154,6 +154,8 @@ type ProxmoxSyncOptions struct {
 	Token TokenSource // required
 	// ReadFile reads ca_file; default os.ReadFile.
 	ReadFile func(string) ([]byte, error)
+	// Roots are the system roots a provider with trust "system" verifies against; default x509.SystemCertPool.
+	Roots SystemRoots
 	// Connector opens the relay of a via_node provider; without it such a provider is unavailable.
 	Connector Connector
 	// Client are passed to proxmox.New; tests use them to reach a fake.
@@ -533,7 +535,11 @@ func (s *ProxmoxSync) newClient(t proxmoxTarget, token audit.Secret) (proxmox.Cl
 	if t.relay == nil {
 		return proxmox.New(t.endpoint, t.ca, token, s.opts.Client...)
 	}
-	opts := append([]proxmox.Option{proxmox.WithDialer(t.relay.dialer(s.opts.Connector)), proxmox.WithServerName(t.serverName)}, s.opts.Client...)
+	opts := []proxmox.Option{proxmox.WithDialer(t.relay.dialer(s.opts.Connector)), proxmox.WithServerName(t.serverName)}
+	if t.roots != nil {
+		opts = append(opts, proxmox.WithSystemRoots(t.roots))
+	}
+	opts = append(opts, s.opts.Client...)
 	return proxmox.New("", t.ca, token, opts...)
 }
 
@@ -558,7 +564,7 @@ func (s *ProxmoxSync) closeClients() {
 }
 
 func clientKey(t proxmoxTarget, token audit.Secret) string {
-	parts := [][]byte{[]byte(t.endpoint), t.ca, []byte(token.Reveal()), []byte(t.serverName)}
+	parts := [][]byte{[]byte(t.endpoint), t.ca, []byte(token.Reveal()), []byte(t.serverName), []byte(t.trust)}
 	if t.relay != nil {
 		parts = append(parts, []byte(t.relay.identity), []byte(t.relay.credentialRef), []byte(t.relay.path))
 	}

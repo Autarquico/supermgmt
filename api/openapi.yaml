@@ -1798,6 +1798,7 @@ components:
         key_fingerprint: {type: string}
         proxmox: {type: boolean}
         proxmox_tls_server_name: {type: string, description: The certificate name setup chose for the Proxmox API; absent without --proxmox.}
+        proxmox_tls_trust: {type: string, enum: [cluster-ca, system], description: What verifies the Proxmox certificate; absent without --proxmox.}
     UnitGrant:
       type: object
       required: [unit, verbs]

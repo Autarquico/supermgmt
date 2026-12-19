@@ -284,6 +284,10 @@ func setupView(m runtimes.SetupMeta) *wire.Setup {
 	}
 	if px := m.ProxmoxState(); px != nil {
 		view.ProxmoxTLSServerName = px.TLSServerName
+		view.ProxmoxTLSTrust = string(px.TLSTrust)
+		if trust, err := px.EffectiveTLSTrust(); err == nil {
+			view.ProxmoxTLSTrust = string(trust)
+		}
 	}
 	return view
 }

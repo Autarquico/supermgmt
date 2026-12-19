@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"net"
 	"strings"
@@ -358,5 +359,160 @@ func TestViaNodeOfAReusedNameRelaysThroughTheLiveNodeNotTheRetiredOne(t *testing
 	}
 	if target.relay.node.ID != fresh.ID || string(target.ca) != freshPx.CAPEM {
 		t.Errorf("relay node %s, want the live node %s (retired %s) and its host CA", target.relay.node.ID, fresh.ID, old.ID)
+	}
+}
+
+// systemTrustRig is a via_node rig whose node recorded trust "system" for the
+// fake's name, with the fake's CA standing for a root of the system pool and
+// the host's cluster CA being a different one.
+func systemTrustRig(t *testing.T, tweak ...func(*config.ProxmoxProvider)) (*viaNodeRig, *atomic.Int32) {
+	t.Helper()
+	r := newViaNodeRig(t, tweak...)
+	var loads atomic.Int32
+	pool := x509.NewCertPool()
+	pool.AppendCertsFromPEM(r.fake.CAPEM())
+	r.sync.opts.Roots = func() (*x509.CertPool, error) { loads.Add(1); return pool, nil }
+	r.px.CAPEM = newPVECA(t).pem // the cluster CA does not verify the fake
+	r.px.TLSTrust = runtimes.TLSTrustSystem
+	r.setMeta(r.meta, &r.px)
+	return r, &loads
+}
+
+func TestViaNodeWithSystemTrustVerifiesAgainstTheSystemRootsAndTheRecordedName(t *testing.T) {
+	r, loads := systemTrustRig(t)
+
+	mustf(t, r.sync.Sync(context.Background(), r.provider().ID), "Sync")
+
+	target, err := r.sync.resolveTarget(context.Background(), r.provider())
+	mustf(t, err, "resolve")
+	if target.trust != runtimes.TLSTrustSystem || target.roots == nil || len(target.ca) != 0 || loads.Load() == 0 {
+		t.Errorf("target = %+v, pool loads %d", target, loads.Load())
+	}
+}
+
+func TestViaNodeWithSystemTrustFailsNamingTheCauseWhenThePoolCannotBeLoaded(t *testing.T) {
+	r, _ := systemTrustRig(t)
+	r.sync.opts.Roots = func() (*x509.CertPool, error) { return nil, errors.New("bundle unreadable") }
+
+	_, err := r.sync.clientFor(context.Background(), r.provider())
+
+	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
+	if !strings.Contains(err.Error(), "bundle unreadable") {
+		t.Errorf("error = %v", err)
+	}
+}
+
+func TestViaNodeCaFileReplacesTheSystemRootsAndFailsClosedWhenEmptyOrUnreadable(t *testing.T) {
+	var file func() ([]byte, error)
+	r, _ := systemTrustRig(t, func(p *config.ProxmoxProvider) { p.CAFile = "/etc/pve-ca.pem" })
+	r.sync.opts.ReadFile = func(string) ([]byte, error) { return file() }
+	ctx := context.Background()
+
+	file = func() ([]byte, error) { return r.fake.CAPEM(), nil }
+	client, err := r.sync.clientFor(ctx, r.provider())
+	mustf(t, err, "clientFor with ca_file")
+	if _, err := client.Version(ctx); err != nil {
+		t.Fatalf("version against the ca_file: %v", err)
+	}
+	target, err := r.sync.resolveTarget(ctx, r.provider())
+	mustf(t, err, "resolve")
+	if target.roots != nil || target.trust != runtimes.TLSTrustClusterCA {
+		t.Errorf("ca_file did not replace the system roots: %+v", target)
+	}
+
+	for name, read := range map[string]func() ([]byte, error){
+		"empty":      func() ([]byte, error) { return []byte(" \n"), nil },
+		"unreadable": func() ([]byte, error) { return nil, errors.New("permission denied") },
+	} {
+		file = read
+		again, err := r.sync.clientFor(ctx, r.provider())
+		if err == nil || again != nil {
+			t.Errorf("%s ca_file: got a client (%v), want a failure", name, err)
+		}
+		if len(r.sync.clients) != 0 {
+			t.Errorf("%s ca_file: the earlier client is still cached", name)
+		}
+	}
+}
+
+func TestViaNodeClientIsRebuiltWhenTheEffectiveTrustChanges(t *testing.T) {
+	r, _ := systemTrustRig(t)
+	ctx := context.Background()
+	first, err := r.sync.clientFor(ctx, r.provider())
+	mustf(t, err, "first")
+
+	px := r.px
+	px.CAPEM, px.TLSTrust = string(r.fake.CAPEM()), runtimes.TLSTrustClusterCA
+	r.setMeta(r.meta, &px)
+	next, err := r.sync.clientFor(ctx, r.provider())
+
+	mustf(t, err, "after the trust changed")
+	if next == first {
+		t.Error("the system-trusted client survived a change to the cluster CA")
+	}
+}
+
+func TestViaNodeClientKeyDistinguishesTrustAndCA(t *testing.T) {
+	base := proxmoxTarget{tokenRef: "t", ca: []byte("ca"), trust: runtimes.TLSTrustClusterCA, serverName: "n"}
+	system := base
+	system.trust = runtimes.TLSTrustSystem
+	otherCA := base
+	otherCA.ca = []byte("other")
+	if clientKey(base, "x") == clientKey(system, "x") || clientKey(base, "x") == clientKey(otherCA, "x") {
+		t.Error("the cache key ignores the trust or the CA")
+	}
+}
+
+func TestViaNodeRenewalKeepingTheRecordedNameKeepsWorkingAndDroppingItFailsOnTLS(t *testing.T) {
+	r, _ := systemTrustRig(t)
+	ctx := context.Background()
+	client, err := r.sync.clientFor(ctx, r.provider())
+	mustf(t, err, "clientFor")
+	_, err = client.Version(ctx)
+	mustf(t, err, "the recorded name verifies")
+
+	px := r.px
+	px.TLSServerName = "renewed.example.com" // the new certificate no longer names the recorded one
+	r.setMeta(r.meta, &px)
+	client, err = r.sync.clientFor(ctx, r.provider())
+	mustf(t, err, "clientFor after renewal")
+	_, err = client.Version(ctx)
+	if err == nil || !strings.Contains(err.Error(), "certificate") {
+		t.Errorf("Version = %v, want a TLS certificate error", err)
+	}
+
+	err = r.sync.Sync(ctx, r.provider().ID)
+
+	var failure *SyncFailure
+	if !errors.As(err, &failure) || !strings.Contains(err.Error(), "certificate") {
+		t.Errorf("Sync = %v, want a SyncFailure naming the TLS certificate", err)
+	}
+	if got := r.provider().Status; got != ProviderStatusError {
+		t.Errorf("provider status = %q, want the failure recorded on it", got)
+	}
+}
+
+func TestViaNodeMetadataWithoutTrustIsTheClusterCAAndAnUnknownTrustIsRefused(t *testing.T) {
+	r := newViaNodeRig(t)
+	ctx := context.Background()
+	target, err := r.sync.resolveTarget(ctx, r.provider())
+	mustf(t, err, "legacy metadata")
+	if target.trust != runtimes.TLSTrustClusterCA || target.roots != nil || string(target.ca) != r.px.CAPEM {
+		t.Errorf("legacy target = %+v", target)
+	}
+
+	px := r.px
+	px.TLSTrust = "pinned"
+	r.setMeta(r.meta, &px)
+	_, err = r.sync.clientFor(ctx, r.provider())
+
+	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
+	for _, want := range []string{"tls_trust", "sm nodes setup web-1 --proxmox"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("unknown trust: error lacks %q: %v", want, err)
+		}
+	}
+	if len(r.sync.clients) != 0 {
+		t.Error("a client survived an unresolvable provider")
 	}
 }

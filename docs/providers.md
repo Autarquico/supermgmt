@@ -173,11 +173,13 @@ sm nodes setup pve1 --proxmox            # add --tunnel to reach it through Clou
 sm approvals                             # setup waits for approval
 ```
 
-Setup checks the host and changes nothing when a check fails:
+Setup checks the host. The PVE user, roles and token are created before the TLS proof, so a run that fails at the proof leaves them on the host; a re-run reuses them. A check that fails before them (version, `socat`) changes nothing:
 - It requires Proxmox VE 9 (`pveversion`).
 - It installs `socat` from the host's own Debian repositories when it is missing.
 - It creates or verifies the instance-owned PVE user and roles, the same ones the [appliance installer](#identities-and-privileges) creates, and a privilege-separated API token, which it stores at `secret://proxmox/pve1`.
-- It reads the PVE CA through the pinned connection, picks the TLS name the host certificate carries (`localhost`, `127.0.0.1` or the hostname), and proves it with an authenticated `GET /version`.
+- It reads the PVE CA through the pinned connection, picks the TLS name the host certificate carries (`localhost`, `127.0.0.1` or the hostname), and proves it with an authenticated `GET /version`. Trust is recorded as `cluster-ca`.
+- **A host with an ACME certificate.** Setup reads `/etc/pve/local/pveproxy-ssl.pem` through the pinned connection, next to the cluster CA. Whenever the file exists, the leaf served must be byte-identical to its first certificate, whichever trust verifies it, at discovery and at the authenticated proof. When the cluster CA does not verify that leaf, it must verify against the system roots of the machine running SuperMgmt: the first of its concrete DNS names that verifies is recorded as the TLS name, and the trust is recorded as `system` (`sm nodes get` shows both). A leaf that is not the configured one, or that neither the cluster CA nor the system roots verify, fails setup.
+- Renewal: an ACME renewal that keeps the recorded name needs nothing. One that drops it needs `sm nodes setup <node> --proxmox` again. A private CA is not supported through setup.
 
 When it finishes, it prints the provider block:
 

@@ -12,6 +12,8 @@ You need a Proxmox VE 9 host that you can SSH into as root, and a SuperMgmt inst
 | 1.2 | On the host, `command -v socat` before and after | If it was missing, setup installed it from the Debian repositories. Record the package version |
 | 1.3 | On the host, `pveum user list`, `pveum role list`, `pveum user token list <user>` | One user and its roles, named with the instance ID and carrying the owner comment. One privilege-separated token. Nothing else changed |
 | 1.4 | `openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -ext subjectAltName` | The name setup recorded (`sm nodes get pve1`) is one of these SANs. Record which one |
+| 1.4a | On a host with an ACME certificate (`openssl x509 -in /etc/pve/local/pveproxy-ssl.pem -noout -ext subjectAltName`), run `sm nodes setup pve1 --proxmox`, then `sm nodes get pve1` and sync | Setup records a SAN of that certificate as the TLS name and trust `system`. The sync works. Record the issuer |
+| 1.4b | Inside the Proxmox appliance container, `ls /etc/ssl/certs/ca-certificates.crt` | The system roots exist (package `ca-certificates`). If not, an ACME host cannot be verified there. Record it |
 | 1.5 | On a PVE 8 host, or on a Debian node without PVE | Setup fails with `CAPABILITY_UNAVAILABLE`. No PVE identity is created and `socat` is not installed |
 
 ## 2. The provider through the node

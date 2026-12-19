@@ -162,10 +162,13 @@ func TestProviderViewsReportWhyTheLatestSyncFailedAndClearItOnRecovery(t *testin
 
 func TestSetupViewShowsTheTLSServerNameOfAProxmoxSetup(t *testing.T) {
 	t.Parallel()
-	meta := runtimes.SetupMeta{SetupVersion: runtimes.SetupVersion, Proxmox: &runtimes.ProxmoxMeta{TLSServerName: "pve.lab.example"}}
+	meta := runtimes.SetupMeta{SetupVersion: runtimes.SetupVersion, Proxmox: &runtimes.ProxmoxMeta{TLSServerName: "pve.lab.example", TLSTrust: runtimes.TLSTrustSystem}}
 
 	if got := setupView(meta).ProxmoxTLSServerName; got != "pve.lab.example" {
 		t.Errorf("tls server name = %q", got)
+	}
+	if got := setupView(meta).ProxmoxTLSTrust; got != "system" {
+		t.Errorf("tls trust = %q", got)
 	}
 	if got := setupView(runtimes.SetupMeta{SetupVersion: runtimes.SetupVersion}).ProxmoxTLSServerName; got != "" {
 		t.Errorf("a node set up without --proxmox shows %q", got)
@@ -203,5 +206,13 @@ func TestNodeViewsLeaveMetricsEmptyForANodeWhoseStatisticsPVEStripped(t *testing
 	}
 	if m := views["web"].Metrics; m == nil || m.MemoryTotalBytes <= 0 {
 		t.Errorf("web metrics = %+v", m)
+	}
+}
+
+func TestSetupViewShowsAnUnknownTLSTrustAsRecorded(t *testing.T) {
+	meta := runtimes.SetupMeta{SetupVersion: runtimes.SetupVersion, Proxmox: &runtimes.ProxmoxMeta{TLSTrust: "pinned"}}
+
+	if got := setupView(meta).ProxmoxTLSTrust; got != "pinned" {
+		t.Errorf("tls trust = %q, want the recorded value that explains the refusal", got)
 	}
 }

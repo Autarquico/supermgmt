@@ -172,6 +172,7 @@ func writeNode(w io.Writer, n wire.Node) error {
 	}
 	if n.Setup != nil && n.Setup.Proxmox {
 		pairs = append(pairs, [2]string{"proxmox tls name", orDash(n.Setup.ProxmoxTLSServerName)})
+		pairs = append(pairs, [2]string{"proxmox tls trust", orDash(n.Setup.ProxmoxTLSTrust)})
 	}
 	if n.Connection.LastError != "" {
 		pairs = append(pairs, [2]string{"last error", n.Connection.LastError})

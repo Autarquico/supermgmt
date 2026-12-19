@@ -185,6 +185,8 @@ type Setup struct {
 	Proxmox        bool        `json:"proxmox"` // the node was set up with --proxmox
 	// ProxmoxTLSServerName is the certificate name setup chose for the Proxmox API; empty without --proxmox.
 	ProxmoxTLSServerName string `json:"proxmox_tls_server_name,omitempty"`
+	// ProxmoxTLSTrust is what verifies the Proxmox certificate: "cluster-ca" or "system"; empty without --proxmox.
+	ProxmoxTLSTrust string `json:"proxmox_tls_trust,omitempty"`
 }
 
 type UnitGrant struct {

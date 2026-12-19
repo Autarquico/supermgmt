@@ -45,6 +45,10 @@ The Proxmox provider dials `endpoint` over HTTPS through netguard, so a PVE host
 - The client cache key covers the node, its spec revision, its host key, the setup metadata and the server name. A replaced client closes its idle relays.
 - The relayed HTTP client applies netguard's request rules and body cap (`netguard.Guard`), but does not use netguard's dialer, because its connection is already bound to a single destination.
 
+### Amendment 2026-12-18: a second trust, the system roots
+
+A host with an ACME certificate serves `/etc/pve/local/pveproxy-ssl.pem`, issued by a public CA for the host's public name, so neither the cluster CA nor the names `localhost`, `127.0.0.1` and the hostname verify it. Setup now keeps the cluster CA first and, when it fails to verify, tries the system roots of the machine running SuperMgmt. The fallback is gated on the host: the file `pveproxy-ssl.pem` is read over the pinned SSH connection, and the leaf served on 8006 must equal its first certificate, so the peer never chooses its own name. The first concrete DNS name of the leaf that verifies is recorded with the trust `system` (`ProxmoxMeta.TLSTrust`, additive; absent reads as `cluster-ca`). The sync and power paths verify only the recorded trust and name, and never rediscover. A private CA is not supported through setup. Spec: `proxmox-acme-cert`.
+
 ## Consequences
 
 - A remote PVE host needs no open port 8006 and no hand-made token.

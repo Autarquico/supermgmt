@@ -51,7 +51,7 @@ Maintainer goal (2026-10-29): from their own machine, SuperMgmt manages the Prox
    - `SetupVersion` becomes 4; versions 1–3 read as "no Proxmox".
    - Re-running with `--proxmox` is idempotent. A setup without it keeps the existing Proxmox state, like `--tunnel` (`internal/api/wire/setup.go:152`).
 5. **Sensitive-output setup commands.** The template catalog gains an explicit kind for a setup command whose **stdout** is secret (today `Sensitive` means stdin and is refused on non-mutating or setup templates, `catalog.go:188-191`). Its sensitivity survives rendering and the stepper (`internal/runtimes/systemd/setup.go:158`), and stdout/stderr are dropped from every error path.
-6. **TLS over the relay.** The certificate must chain to the recorded CA and match the recorded `TLSServerName`; a provider may override the name as `tls_server_name` (strict DNS name or IP literal). `verify_tls: false` stays a validation error. Without a proven handshake no request carries the token.
+6. **TLS over the relay.** (Hosts with an ACME certificate: see spec `proxmox-acme-cert`.) The certificate must chain to the recorded CA and match the recorded `TLSServerName`; a provider may override the name as `tls_server_name` (strict DNS name or IP literal). `verify_tls: false` stays a validation error. Without a proven handshake no request carries the token.
 7. **Daemon wiring.**
    - Configuration validation checks only the shape (exactly one of `endpoint`, `via_node`; names well formed), because nodes also come from the API, not just the file. The node is resolved at every sync: missing, not SSH or without Proxmox metadata makes the provider `unavailable` with a message naming the fix. Reconcile order does not matter.
    - One resolver returns the effective credential, token identity, CA, server name and node target together; `clientFor` and the power path's token-identity read (`proxmox_evidence.go:206`) both use it.
@@ -83,6 +83,7 @@ Maintainer goal (2026-10-29): from their own machine, SuperMgmt manages the Prox
 - **Then** sshd refuses it (`restrict`, unchanged), and the only path to the API is the argument-free relay template, whose destination no API, config or plan can change
 
 ### Scenario: TLS is verified against the CA the host gave over the pinned connection
+_A host with an ACME certificate is verified against the system roots instead; see spec `proxmox-acme-cert`._
 - **Given** a provider through `pve1`
 - **When** the service on 8006 presents a certificate that does not chain to the recorded CA, or a name that does not match `tls_server_name`
 - **Then** the sync fails with a TLS error naming the provider, and no request carrying the token is sent

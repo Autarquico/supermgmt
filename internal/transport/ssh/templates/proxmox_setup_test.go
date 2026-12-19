@@ -135,3 +135,13 @@ func TestProxmoxReadsTakeNoArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestServedCertStepReadsTheFixedPathAndExitsThreeWhenAbsent(t *testing.T) {
+	const body = `sh -c 'if [ -e "$1" ]; then cat "$1"; else exit 3; fi' sh /etc/pve/local/pveproxy-ssl.pem`
+	for name, prefix := range map[string]string{PVEServedCertStep: "", PVEServedCertStep + SudoVariantSuffix: "sudo -n "} {
+		c, err := RenderSetup(name, nil, nil)
+		if err != nil || !strings.HasPrefix(c.Line, prefix) || !strings.HasSuffix(c.Line, body) {
+			t.Errorf("%s: %q, %v", name, c.Line, err)
+		}
+	}
+}

@@ -28,6 +28,7 @@ type pveNode struct {
 	aptRuns  int
 	ca       string
 	hostname string
+	served   transport.Result // the served-certificate step's answer; absent (exit 3) by default
 
 	users  map[string]string // userid -> comment
 	roles  map[string]string // role -> privs
@@ -39,7 +40,7 @@ type pveNode struct {
 func newPVENode(t *testing.T) *pveNode {
 	n := &pveNode{
 		setupNode: newSetupNode(t), version: "pve-manager/9.0.3/abcdef (running kernel: 6.14.8-2-pve)\n",
-		ca: testCAPEM(t), hostname: "pve1\n",
+		ca: testCAPEM(t), hostname: "pve1\n", served: transport.Result{ExitStatus: 3},
 		users: map[string]string{}, roles: map[string]string{}, tokens: map[string]string{}, loose: map[string]bool{},
 	}
 	n.on(templates.PVEVersionStep, func(templates.Command) transport.Result {
@@ -86,6 +87,7 @@ func newPVENode(t *testing.T) *pveNode {
 		return transport.Result{}
 	})
 	n.on(templates.PVERootCAStep, func(templates.Command) transport.Result { return transport.Result{Stdout: []byte(n.ca)} })
+	n.on(templates.PVEServedCertStep, func(templates.Command) transport.Result { return n.served })
 	n.on(templates.AptInstallSocatStep, func(templates.Command) transport.Result {
 		n.aptRuns++
 		n.socat = true
@@ -325,6 +327,41 @@ func TestProxmoxStepRefusesAHostWithoutASingleCA(t *testing.T) {
 	n.ca += n.ca
 	if _, err := setupWithProxmox(t, n, r, false); smerr.CodeOf(err) != smerr.CodeCapabilityUnavailable {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestProxmoxStepReadsTheServedLeafOrNothingWhenTheFileIsAbsent(t *testing.T) {
+	leaf := testCAPEM(t)
+	chain := leaf + testCAPEM(t)
+	for name, tc := range map[string]struct {
+		answer transport.Result
+		want   string
+	}{
+		"absent":     {transport.Result{ExitStatus: 3}, ""},
+		"a chain":    {transport.Result{Stdout: []byte(chain)}, leaf},
+		"padded one": {transport.Result{Stdout: []byte("\n" + leaf + "\n")}, leaf},
+	} {
+		n := newPVENode(t)
+		n.served = tc.answer
+		out, err := setupWithProxmox(t, n, &proxmoxRecorder{}, false)
+		if err != nil || out.Proxmox.ServedLeafPEM != tc.want {
+			t.Errorf("%s: leaf %q err %v", name, out.Proxmox.ServedLeafPEM, err)
+		}
+	}
+}
+
+func TestProxmoxStepRefusesAServedCertificateItCannotRead(t *testing.T) {
+	for name, answer := range map[string]transport.Result{
+		"unreadable": {ExitStatus: 1},
+		"truncated":  {Stdout: []byte(testCAPEM(t)), Truncated: true},
+		"no cert":    {Stdout: []byte("not a certificate\n")},
+		"empty":      {},
+	} {
+		n := newPVENode(t)
+		n.served = answer
+		if _, err := setupWithProxmox(t, n, &proxmoxRecorder{}, false); smerr.CodeOf(err) != smerr.CodeCapabilityUnavailable {
+			t.Errorf("%s: err = %v", name, err)
+		}
 	}
 }
 

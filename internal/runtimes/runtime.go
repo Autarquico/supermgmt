@@ -7,6 +7,7 @@ package runtimes
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"time"
 
@@ -162,7 +163,29 @@ type ProxmoxMeta struct {
 	TokenID       string    `json:"token_id"`
 	TLSServerName string    `json:"tls_server_name"`
 	RelayPath     string    `json:"relay_path"` // where socat lives for the relay template
+	TLSTrust      TLSTrust  `json:"tls_trust,omitempty"`
 	InstalledAt   time.Time `json:"installed_at"`
+}
+
+// TLSTrust says what verifies the PVE certificate behind the relay.
+type TLSTrust string
+
+const (
+	TLSTrustClusterCA TLSTrust = "cluster-ca"
+	TLSTrustSystem    TLSTrust = "system"
+)
+
+// EffectiveTLSTrust is the trust in force: a record without the field (made
+// before it existed) trusts the cluster CA. An unknown value is an error,
+// never a silent fallback.
+func (m ProxmoxMeta) EffectiveTLSTrust() (TLSTrust, error) {
+	switch m.TLSTrust {
+	case "":
+		return TLSTrustClusterCA, nil
+	case TLSTrustClusterCA, TLSTrustSystem:
+		return m.TLSTrust, nil
+	}
+	return "", fmt.Errorf("runtimes: unknown tls_trust %q", string(m.TLSTrust))
 }
 
 // ProxmoxState is the node's Proxmox state, nil for a node set up without
