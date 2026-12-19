@@ -30,6 +30,10 @@ jobs:
         with:
           go-version-file: go.mod
       - name: fuzz this shard, 5 minutes per target (FuzzReadArchive weighs double, see scripts/fuzz.sh)
+        # Below the job's 60: a hung target ends this step and the job keeps
+        # its log, so a hang can be told from a lost runner (#123). The longest
+        # shard takes 36-37 minutes.
+        timeout-minutes: 50
         env:
           SHARD: ${{ matrix.shard }}
         run: make fuzz FUZZTIME=5m FUZZ_SHARD="$SHARD" FUZZ_SHARDS=12
