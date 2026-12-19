@@ -20,5 +20,5 @@
 │                          │                                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │                                                                              │
-│ j/k move  enter detail  v services  s ssh  d docker  / command  ? help  q q… │
+│ enter detail  v svc  s ssh  d docker  t btop  b bmon  / cmd  ? help  q quit  │
 └──────────────────────────────────────────────────────────────────────────────┘

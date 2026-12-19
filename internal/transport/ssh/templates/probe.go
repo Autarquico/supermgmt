@@ -30,7 +30,7 @@ const ProbeFormatVersion = 1
 //	docker     "path=<docker binary>", and when present "server=<version>"
 //	           (empty when the daemon is unreachable or access is denied) and
 //	           "compose=<version>" (empty when the plugin is missing)
-//	tools      one name per line, from: lazydocker btop tmux
+//	tools      one name per line, from: lazydocker btop bmon tmux
 //	sudo       "yes" when "sudo -n true" succeeds, otherwise "no"; then one
 //	           "missing=<command>" line per command node.setup runs that is
 //	           not on the node (SetupCommands), searched in the sbin directories too
@@ -77,7 +77,7 @@ if [ -n "$d" ]; then
   echo "compose=$(t docker compose version --short 2>/dev/null | head -n 1)"
 fi
 s tools
-for p in lazydocker btop tmux; do command -v "$p" >/dev/null 2>&1 && echo "$p"; done
+for p in lazydocker btop bmon tmux; do command -v "$p" >/dev/null 2>&1 && echo "$p"; done
 s sudo; if t sudo -n true >/dev/null 2>&1; then echo yes; else echo no; fi
 PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 for c in @SETUPCMDS@; do command -v "$c" >/dev/null 2>&1 || echo "missing=$c"; done

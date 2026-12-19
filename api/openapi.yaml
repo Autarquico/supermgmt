@@ -1913,14 +1913,14 @@ components:
       type: object
       required: [tool]
       properties:
-        tool: {type: string, enum: [shell, lazydocker, btop, tmux]}
+        tool: {type: string, enum: [shell, lazydocker, btop, bmon, tmux]}
     Session:
       type: object
       required: [id, node_id, tool, state, exit_code, end_reason, created_at, ended_at]
       properties:
         id: {$ref: '#/components/schemas/ID'}
         node_id: {$ref: '#/components/schemas/ID'}
-        tool: {type: string, enum: [shell, lazydocker, btop, tmux]}
+        tool: {type: string, enum: [shell, lazydocker, btop, bmon, tmux]}
         state: {type: string, enum: [issued, ended, abandoned]}
         exit_code: {type: [integer, 'null']}
         end_reason: {type: [string, 'null'], enum: [exited, launch_failed, abandoned, null]}

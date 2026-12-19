@@ -311,10 +311,14 @@ func (m *Model) resourcesKey(key tea.KeyPressMsg) tea.Cmd {
 	return m.nodeShortcuts(n, key, true)
 }
 
+func guestRefusal(n wire.Node) notice {
+	return notice{text: safe(n.Name) + " is a Proxmox guest: it has no SSH endpoint (use the power command)", isErr: true}
+}
+
 // nodeShortcuts are the keys shared by the tree and the node screen.
 func (m *Model) nodeShortcuts(n wire.Node, key tea.KeyPressMsg, fromTree bool) tea.Cmd {
-	if k := key.String(); isGuest(n) && (k == "s" || k == "d" || k == "p") {
-		m.notice = notice{text: safe(n.Name) + " is a Proxmox guest: it has no SSH endpoint (use the power command)", isErr: true}
+	if k := key.String(); isGuest(n) && (k == "s" || k == "d" || k == "p" || k == "t" || k == "b") {
+		m.notice = guestRefusal(n)
 		return nil
 	}
 	switch key.String() {
@@ -328,6 +332,10 @@ func (m *Model) nodeShortcuts(n wire.Node, key tea.KeyPressMsg, fromTree bool) t
 		return m.startHandoff(n, wire.ToolShell)
 	case "d":
 		return m.startHandoff(n, wire.ToolLazydocker)
+	case "t":
+		return m.startHandoff(n, wire.ToolBtop)
+	case "b":
+		return m.startHandoff(n, wire.ToolBmon)
 	case "p":
 		if !fromTree {
 			return m.probeNode(n)
@@ -827,7 +835,7 @@ func (m *Model) helpBody(bw int) []string {
 		{"j k / arrows", "move; g top, G bottom"},
 		{"enter / esc", "open the selected item / back"},
 		{"v / l", "services of the node / logs of the service"},
-		{"s / d", "SSH shell on the node (your own credentials) / lazydocker"},
+		{"s d t b", "SSH shell (your own credentials), lazydocker, btop, bmon"},
 		{"p", "probe the node (Node screen)"},
 		{"R S X", "restart, start, stop the service (opens a plan to confirm)"},
 		{"A R", "approve or reject the plan on screen (Approvals)"},

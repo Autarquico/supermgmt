@@ -52,8 +52,8 @@ Letters are case-sensitive: `r` reloads, `R` restarts a service or rejects a pla
 | Screen | Open with | What it shows | Keys on this screen |
 |---|---|---|---|
 | Dashboard | `1` | Node counts, nodes that need attention (unreachable or stale), plans awaiting approval, active jobs | |
-| Resources | `2` | Nodes grouped by provider; Proxmox guests nested under their cluster node. With room, a detail pane for the selected node | `enter` node, `v` services, `s` SSH, `d` lazydocker |
-| Node | `enter` on Resources | Environment, provider, metrics, capabilities, setup state, endpoint, connection, addresses, tags, and the first services | `v` services, `s` SSH, `d` lazydocker, `p` probe |
+| Resources | `2` | Nodes grouped by provider; Proxmox guests nested under their cluster node. With room, a detail pane for the selected node | `enter` node, `v` services, `s` SSH, `d` lazydocker, `t` btop, `b` bmon |
+| Node | `enter` on Resources | Environment, provider, metrics, capabilities, setup state, endpoint, connection, addresses, tags, and the first services | `v` services, `s` SSH, `d` lazydocker, `t` btop, `b` bmon, `p` probe |
 | Services | `v` | The node's services: name, runtime, status, health | `enter` service, `l` logs |
 | Service | `enter` on Services | Runtime, native ID, status, health, available actions, metadata | `l` logs, `R` restart, `S` start, `X` stop |
 | Logs | `l` | The last log lines of the service, marked `truncated` when cut | `j` `k` scroll, `g` top, `G` end |
@@ -112,7 +112,9 @@ Press `/`, type a command, press `enter`. `esc` closes the palette without runni
 
 | Command | Does |
 |---|---|
-| `ssh <node> [tool]` | Opens a session on the node. `tool` is `shell` (the default), `lazydocker`, `btop` or `tmux` |
+| `ssh <node> [tool]` | Opens a session on the node. `tool` is `shell` (the default), `lazydocker`, `btop`, `bmon` or `tmux` |
+| `btop <node>` | Opens btop on the node. Takes exactly one argument |
+| `bmon <node>` | Opens bmon on the node. Takes exactly one argument |
 | `logs <service>` | Opens the service's logs. The service must already be loaded: open its node's services first |
 | `services <node>` | Opens the node's services |
 | `setup <node> [docker\|no-docker] [broker\|journal] [tunnel] [unit <unit>[:verbs]]… [no-units]` | Plans the node setup. `docker`/`no-docker` grant or remove Docker access; `broker`/`journal` choose the log broker or the journal group; `tunnel` reaches the node through a Cloudflare Tunnel (experimental; the preview says `transport: cloudflare (experimental)`). Anything you leave out is kept from the node's current setup |
@@ -126,16 +128,17 @@ A node can be named by its ID, its exact name, or a prefix that matches only one
 
 ## Sessions on a node
 
-`s` opens a shell on the node, `d` opens lazydocker, and `/ ssh <node> btop` or `/ ssh <node> tmux` open those tools. The TUI hands the terminal to the session and takes it back when the session ends, then tells you the exit code.
+`s` opens a shell on the node, `d` opens lazydocker, `t` opens btop and `b` opens bmon. `/ btop <node>` and `/ bmon <node>` do the same, and `/ ssh <node> tmux` opens tmux. A Proxmox guest has no SSH endpoint, so it refuses all of these keys and commands. The TUI hands the terminal to the session and takes it back when the session ends, then tells you the exit code.
 
 - The node needs the `node.ssh` capability.
 - lazydocker needs Docker on the node and lazydocker installed there. SuperMgmt never installs it; if it is missing, the status line links to its installation guide.
+- btop and bmon need to be installed on the node; the probe records them. SuperMgmt never installs them. If one is missing, the status line says so and links its installation guide (btop: https://github.com/aristocratos/btop#installation, bmon: https://github.com/tgraf/bmon#installation), and no session opens. The same happens when the session ends with exit code 127 or the server says the tool is not installed. On a very narrow terminal the status line clips the link.
 - While a session is starting or ending, the TUI ignores your keys, so quitting cannot leave a session open.
 
 ## What the TUI does not do
 
 - **It does not edit configuration.** Providers and Settings are read-only. Add nodes with `sm nodes add`, and change the rest in the configuration file ([Configuration](configuration.md)).
-- **It does not install software on your nodes.** Setup creates a user, files and a scoped sudoers entry; tools such as lazydocker are yours to install ([Providers](providers.md)).
+- **It does not install software on your nodes.** Setup creates a user, files and a scoped sudoers entry; tools such as lazydocker, btop and bmon are yours to install ([Providers](providers.md)).
 
 ## The screens in the test suite
 

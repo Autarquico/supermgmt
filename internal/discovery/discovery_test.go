@@ -52,6 +52,7 @@ server=26.1.5
 compose=2.29.1
 @@tools
 btop
+bmon
 tmux
 @@sudo
 yes
@@ -94,7 +95,7 @@ func TestParseLinuxProbe(t *testing.T) {
 	if s.Docker != (Docker{Path: "/usr/bin/docker", ServerVersion: "26.1.5", ComposeVersion: "2.29.1"}) || !s.Docker.Reachable() {
 		t.Errorf("docker = %+v", s.Docker)
 	}
-	if s.Tools != (Tools{Btop: true, Tmux: true}) || !s.PasswordlessSudo {
+	if s.Tools != (Tools{Btop: true, Bmon: true, Tmux: true}) || !s.PasswordlessSudo {
 		t.Errorf("tools = %+v sudo = %v", s.Tools, s.PasswordlessSudo)
 	}
 	if s.Probed != (ProbedAs{User: "admin"}) || s.Setup != nil {
@@ -231,7 +232,7 @@ func TestReadCapabilitiesNeverDependOnSetup(t *testing.T) {
 	s, _ := Parse([]byte(linuxProbe))
 	s.TakenAt = time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)
 	caps := byName(Capabilities(s, false))
-	for _, name := range []string{"node.read", "node.metrics", "node.ssh", "node.exec.template", "node.packages.read", "service.read", "service.logs", "docker.read", "docker.logs", "tool.btop", "tool.tmux"} {
+	for _, name := range []string{"node.read", "node.metrics", "node.ssh", "node.exec.template", "node.packages.read", "service.read", "service.logs", "docker.read", "docker.logs", "tool.btop", "tool.bmon", "tool.tmux"} {
 		c, ok := caps[name]
 		if !ok || !c.Available || !c.CheckedAt.Equal(s.TakenAt) {
 			t.Errorf("%s = %+v", name, c)

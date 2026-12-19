@@ -279,7 +279,7 @@ func TestNoActionForAWholeApp(t *testing.T) {
 		t.Errorf("an action key on the overview planned something: %+v", api.planRequests)
 	}
 	h.press("enter")
-	hints := h.m.keyHints()
+	hints := h.m.keyHints(100)
 	for _, want := range []string{"R restart", "S start", "X stop"} {
 		contains(t, hints, want)
 	}
@@ -554,7 +554,7 @@ func TestUnreachableNodeHeaderDoesNotClaimReachable(t *testing.T) {
 
 func TestPanelKeyHintsFitEightyColumns(t *testing.T) {
 	h := openShop(t, newAppsFake(), 80, 24)
-	if hints := h.m.keyHints(); len([]rune(hints)) > 78 {
+	if hints := h.m.keyHints(80); len([]rune(hints)) > 78 {
 		t.Errorf("hints are %d columns: %q", len([]rune(hints)), hints)
 	}
 }

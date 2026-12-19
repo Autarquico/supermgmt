@@ -51,6 +51,7 @@ func Capabilities(s Snapshot, local bool) []database.NodeCapability {
 		capability("docker.logs", hasDocker, nil),
 		capability("tool.lazydocker", s.Tools.Lazydocker, nil),
 		capability("tool.btop", s.Tools.Btop, nil),
+		capability("tool.bmon", s.Tools.Bmon, nil),
 		capability("tool.tmux", s.Tools.Tmux, nil),
 	}
 	return append(caps, mutatingCapabilities(s, local, at)...)

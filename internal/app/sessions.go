@@ -90,7 +90,7 @@ func (s *Sessions) authorizeConnect(ctx context.Context, q database.Querier, by 
 	return actor, node, err
 }
 
-// requireTool refuses a tool the node does not have. lazydocker, btop and tmux
+// requireTool refuses a tool the node does not have. lazydocker, btop, bmon and tmux
 // are never installed for the user (spec §17.1), so a missing one is
 // CAPABILITY_UNAVAILABLE and the client shows the instructions instead.
 func (s *Sessions) requireTool(ctx context.Context, q database.Querier, node domain.ID, tool wire.Tool) error {

@@ -20,5 +20,5 @@
 │                                                                              │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ / ssh web                                                                    │
-│ ssh · logs · services · apps · add node · setup · tunnel-disable · probe · … │
+│ ssh · btop · bmon · logs · services · apps · add node · setup · tunnel-disa… │
 └──────────────────────────────────────────────────────────────────────────────┘

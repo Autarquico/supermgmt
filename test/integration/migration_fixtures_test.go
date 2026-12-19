@@ -559,3 +559,104 @@ func TestMigrationFixtures_AnArchiveWithoutItsMasterKeyIsRefused(t *testing.T) {
 		t.Error("a database was installed although the restore failed")
 	}
 }
+
+// sessionRows is every interactive_sessions row, in id order, all nine columns rendered as text.
+func sessionRows(t *testing.T, db database.Querier) []string {
+	t.Helper()
+	rows, err := db.QueryContext(t.Context(), `SELECT id || '|' || identity_id || '|' || node_id || '|' || tool || '|' || state || '|' ||
+		COALESCE(exit_code, 'null') || '|' || COALESCE(end_reason, 'null') || '|' || created_at || '|' || COALESCE(ended_at, 'null')
+		FROM interactive_sessions ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var row string
+		if err := rows.Scan(&row); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func schemaDump(t *testing.T, db database.Querier) string {
+	t.Helper()
+	rows, err := db.QueryContext(t.Context(), `SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var b strings.Builder
+	for rows.Next() {
+		var typ, name, ddl string
+		if err := rows.Scan(&typ, &name, &ddl); err != nil {
+			t.Fatal(err)
+		}
+		b.WriteString("-- " + typ + " " + name + "\n" + ddl + ";\n\n")
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestMigrationFixtures_SessionRowsSurviveTheBmonRebuildAndTheSchemaMatchesGolden(t *testing.T) {
+	golden, err := os.ReadFile(filepath.Join("..", "..", "internal", "database", "testdata", "schema.golden"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range migrationFixtureNames {
+		t.Run(name, func(t *testing.T) {
+			site := installMigrationFixture(t, name)
+			db := openMigrationDatabase(t, site.dbPath)
+			identity := migrationScalar[string](t, db.Reader(), `SELECT id FROM identities ORDER BY id LIMIT 1`)
+			node := migrationScalar[string](t, db.Reader(), `SELECT id FROM nodes ORDER BY id LIMIT 1`)
+			err := db.WithWriteTx(t.Context(), func(ctx context.Context, tx *database.Tx) error {
+				for _, s := range []string{
+					`('s-issued', '` + identity + `', '` + node + `', 'shell', 'issued', NULL, NULL, 1000, NULL)`,
+					`('s-ended', '` + identity + `', '` + node + `', 'btop', 'ended', 130, 'exited', 2000, 3000)`,
+					`('s-failed', '` + identity + `', '` + node + `', 'lazydocker', 'ended', 127, 'launch_failed', 4000, 5000)`,
+					`('s-abandoned', '` + identity + `', '` + node + `', 'tmux', 'abandoned', NULL, 'abandoned', 6000, 7000)`,
+				} {
+					if _, err := tx.ExecContext(ctx, `INSERT INTO interactive_sessions (id, identity_id, node_id, tool, state, exit_code, end_reason, created_at, ended_at) VALUES `+s); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := sessionRows(t, db.Reader())
+
+			if err := db.Migrate(t.Context()); err != nil {
+				t.Fatalf("Migrate: %v", err)
+			}
+
+			if after := sessionRows(t, db.Reader()); strings.Join(after, "\n") != strings.Join(before, "\n") || len(after) != 4 {
+				t.Errorf("session rows changed:\nbefore %v\nafter  %v", before, after)
+			}
+			assertHealthyDatabase(t, db.Reader())
+			if got := schemaDump(t, db.Reader()); got != string(golden) {
+				t.Errorf("schema after migrating %s differs from schema.golden", name)
+			}
+			insert := func(tool string) error {
+				return db.WithWriteTx(t.Context(), func(ctx context.Context, tx *database.Tx) error {
+					_, err := tx.ExecContext(ctx, `INSERT INTO interactive_sessions (id, identity_id, node_id, tool, state, created_at) VALUES ('s-'||?, ?, ?, ?, 'issued', 8000)`, tool, identity, node, tool)
+					return err
+				})
+			}
+			if err := insert("bmon"); err != nil {
+				t.Errorf("bmon session refused: %v", err)
+			}
+			if err := insert("vim"); err == nil {
+				t.Error("an unknown tool was accepted")
+			}
+		})
+	}
+}

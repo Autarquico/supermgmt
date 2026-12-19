@@ -200,7 +200,7 @@ func (m *Model) screenKeys() []loadKey {
 }
 
 func (m *Model) keyLine(bw int) string {
-	text := m.keyHints()
+	text := m.keyHints(bw)
 	switch {
 	case m.confirm != nil:
 		text = "y confirm  n/esc cancel"
@@ -210,15 +210,20 @@ func (m *Model) keyLine(bw int) string {
 	return " " + m.th.dim.Render(clip(text, bw-2))
 }
 
-func (m *Model) keyHints() string {
+func (m *Model) keyHints(width int) string {
 	const global = "/ command  ? help  q quit"
 	switch m.screen {
 	case screenDashboard:
 		return "1-9 screens  r refresh  " + global
 	case screenResources:
-		return "j/k move  enter detail  v services  " + m.sessionHints(false) + global
+		return m.sessionScreenHints(width, false,
+			"j/k move  enter detail  v services  {keys}/ command  ? help  q quit",
+			"enter detail  v svc  {keys}/ cmd  ? help  q quit")
 	case screenNode:
-		return "v services  " + m.sessionHints(true) + "esc back  " + global
+		return m.sessionScreenHints(width, true,
+			"v services  {keys}esc back  / command  ? help  q quit",
+			"v svc  {keys}esc back  / cmd  ? help  q quit",
+			"v svc  {keys}/ cmd  ? help  q quit")
 	case screenServices:
 		return "j/k move  enter open  l logs  esc back  " + global
 	case screenService:
@@ -247,6 +252,28 @@ func (m *Model) keyHints() string {
 	return "esc back  q quit"
 }
 
+// sessionScreenHints picks the first candidate that fits the width with every
+// session key in it, so a guest row keeps the wording of a non-guest row and
+// only loses the keys it cannot use. "{keys}" marks where the keys go.
+func (m *Model) sessionScreenHints(width int, withProbe bool, candidates ...string) string {
+	all := sessionKeys(withProbe)
+	chosen := candidates[len(candidates)-1]
+	for _, c := range candidates {
+		if len([]rune(strings.Replace(c, "{keys}", all, 1))) <= width-2 {
+			chosen = c
+			break
+		}
+	}
+	return strings.Replace(chosen, "{keys}", m.sessionHints(withProbe), 1)
+}
+
+func sessionKeys(withProbe bool) string {
+	if withProbe {
+		return "s ssh  d docker  t btop  b bmon  p probe  "
+	}
+	return "s ssh  d docker  t btop  b bmon  "
+}
+
 // sessionHints lists the keys that need an SSH endpoint; a Proxmox guest has
 // none, so on a guest they are not offered.
 func (m *Model) sessionHints(withProbe bool) string {
@@ -257,10 +284,7 @@ func (m *Model) sessionHints(withProbe bool) string {
 	if ok && isGuest(n) {
 		return ""
 	}
-	if withProbe {
-		return "s ssh  d docker  p probe  "
-	}
-	return "s ssh  d docker  "
+	return sessionKeys(withProbe)
 }
 
 func (m *Model) serviceVerbHints() string {

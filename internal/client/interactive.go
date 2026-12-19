@@ -36,6 +36,7 @@ var toolCommand = map[wire.Tool]string{
 	wire.ToolShell:      "",
 	wire.ToolLazydocker: "lazydocker",
 	wire.ToolBtop:       "btop",
+	wire.ToolBmon:       "bmon",
 	wire.ToolTmux:       "tmux",
 }
 

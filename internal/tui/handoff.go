@@ -5,16 +5,24 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/autarquico/supermgmt/internal/api/wire"
+	smerr "github.com/autarquico/supermgmt/internal/errors"
 	"github.com/autarquico/supermgmt/internal/textsafe"
 )
 
+// installGuides link the installation guide of each tool SuperMgmt never installs.
+var installGuides = map[wire.Tool]string{
+	wire.ToolLazydocker: "https://github.com/jesseduffield/lazydocker#installation",
+	wire.ToolBtop:       "https://github.com/aristocratos/btop#installation",
+	wire.ToolBmon:       "https://github.com/tgraf/bmon#installation",
+}
+
 const (
-	lazydockerInstall   = "https://github.com/jesseduffield/lazydocker#installation"
 	exitCommandNotFound = 127
 	exitSignaled        = 255
 )
@@ -54,7 +62,7 @@ func hasCapability(n wire.Node, name string) bool {
 // strand an issued session or its temporary known_hosts.
 func (m *Model) startHandoff(n wire.Node, tool wire.Tool) tea.Cmd {
 	if !knownTool(tool) {
-		m.notice = notice{text: fmt.Sprintf("unknown tool %q: use shell, lazydocker, btop or tmux", tool), isErr: true}
+		m.notice = notice{text: fmt.Sprintf("unknown tool %q: use %s", tool, toolNames()), isErr: true}
 		return nil
 	}
 	if !hasCapability(n, "node.ssh") {
@@ -65,8 +73,8 @@ func (m *Model) startHandoff(n wire.Node, tool wire.Tool) tea.Cmd {
 		m.notice = notice{text: "Docker is not available on " + n.Name, isErr: true}
 		return nil
 	}
-	if tool == wire.ToolLazydocker && !hasCapability(n, "tool.lazydocker") {
-		m.notice = notice{text: "lazydocker is not installed on " + n.Name + "; SuperMgmt never installs it, see " + lazydockerInstall}
+	if installGuides[tool] != "" && !hasCapability(n, "tool."+string(tool)) {
+		m.notice = missingToolNotice(tool, n.Name)
 		return nil
 	}
 	m.handingOff = true
@@ -75,6 +83,27 @@ func (m *Model) startHandoff(n wire.Node, tool wire.Tool) tea.Cmd {
 	return func() tea.Msg {
 		h, err := openSession(parent, timeout, api, n, tool)
 		return handoffOpenedMsg{node: n, tool: tool, h: h, err: err}
+	}
+}
+
+// toolNames reads "shell, lazydocker, btop, bmon or tmux" from wire.AllTools.
+func toolNames() string {
+	var names []string
+	for _, t := range wire.AllTools() {
+		names = append(names, string(t))
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], ", ") + " or " + names[last]
+}
+
+// missingToolNotice says a tool is not installed on the node, the same way on
+// every path (key, exit 127, server refusal). The guide link comes first so it
+// stays visible at 80 columns; the status line clips the rest, and the link
+// itself below that width.
+func missingToolNotice(tool wire.Tool, node string) notice {
+	return notice{
+		text:  fmt.Sprintf("%s is not installed: %s (on %s; SuperMgmt never installs it)", tool, installGuides[tool], textsafe.Line(node)),
+		isErr: true,
 	}
 }
 
@@ -114,9 +143,22 @@ func openSession(parent context.Context, timeout time.Duration, api API, n wire.
 	}
 }
 
+// serverSaysNotInstalled is the server refusing a session because the tool is
+// absent from the node, which the TUI's capabilities did not yet know.
+func serverSaysNotInstalled(err error) bool {
+	var typed *smerr.Error
+	return errors.As(err, &typed) && typed.Code == smerr.CodeCapabilityUnavailable && strings.Contains(typed.Message, "is not installed")
+}
+
 func (m *Model) onHandoffOpened(msg handoffOpenedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.handingOff = false
+		if serverSaysNotInstalled(msg.err) {
+			if installGuides[msg.tool] != "" {
+				m.notice = missingToolNotice(msg.tool, msg.node.Name)
+				return nil
+			}
+		}
 		m.failure("cannot open a session", msg.err)
 		return nil
 	}
@@ -178,8 +220,8 @@ func handoffOutcome(msg handoffReturnedMsg, code int, launchErr error) notice {
 	switch {
 	case launchErr != nil:
 		return notice{text: fmt.Sprintf("could not start %s on %s: %s", msg.tool, name, textsafe.Line(launchErr.Error())), isErr: true}
-	case code == exitCommandNotFound && msg.tool == wire.ToolLazydocker:
-		return notice{text: "lazydocker is not installed on " + name + "; SuperMgmt never installs it, see " + lazydockerInstall, isErr: true}
+	case code == exitCommandNotFound && installGuides[msg.tool] != "":
+		return missingToolNotice(msg.tool, msg.node.Name)
 	case code != 0:
 		return notice{text: fmt.Sprintf("%s on %s exited with code %d", msg.tool, name, code), isErr: true}
 	}

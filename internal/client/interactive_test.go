@@ -54,6 +54,7 @@ func TestInteractiveCommandIsolatesOpenSSHFromEveryConfiguration(t *testing.T) {
 		{wire.ToolShell, []string{"--", "203.0.113.7"}},
 		{wire.ToolLazydocker, []string{"-t", "--", "203.0.113.7", "lazydocker"}},
 		{wire.ToolBtop, []string{"-t", "--", "203.0.113.7", "btop"}},
+		{wire.ToolBmon, []string{"-t", "--", "203.0.113.7", "bmon"}},
 		{wire.ToolTmux, []string{"-t", "--", "203.0.113.7", "tmux"}},
 	}
 	for _, tt := range tests {

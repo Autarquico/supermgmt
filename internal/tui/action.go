@@ -405,8 +405,8 @@ func (m *Model) promptKey(key tea.KeyPressMsg) tea.Cmd {
 }
 
 const (
-	paletteHint     = "ssh <node> [tool] · logs <service> · services <node> · apps [<node> <project>] · add node <name> tunnel · setup <node> [docker|no-docker] [broker|journal] [tunnel] [proxmox] [unit <unit>[:verbs]]… [no-units] · tunnel-disable <node> · probe <node> · power <node> <verb> · refresh [proxmox [provider]] · expose <node> <hostname> <port> [public|owners] · unexpose <node> <hostname>"
-	paletteShortcut = "ssh · logs · services · apps · add node · setup · tunnel-disable · probe · power · refresh · expose · unexpose   (? arguments)"
+	paletteHint     = "ssh <node> [tool] · btop <node> · bmon <node> · logs <service> · services <node> · apps [<node> <project>] · add node <name> tunnel · setup <node> [docker|no-docker] [broker|journal] [tunnel] [proxmox] [unit <unit>[:verbs]]… [no-units] · tunnel-disable <node> · probe <node> · power <node> <verb> · refresh [proxmox [provider]] · expose <node> <hostname> <port> [public|owners] · unexpose <node> <hostname>"
+	paletteShortcut = "ssh · btop · bmon · logs · services · apps · add node · setup · tunnel-disable · probe · power · refresh · expose · unexpose   (? arguments)"
 )
 
 func (m *Model) openPalette() tea.Cmd {
@@ -428,6 +428,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		return m.commandLogs(args)
 	case "ssh", "services", "setup", "tunnel-disable", "probe":
 		return m.commandOnNode(cmd, args)
+	case "btop", "bmon":
+		return m.commandTool(wire.Tool(cmd), args)
 	case routeExpose, routeUnexpose:
 		return m.commandRoute(cmd, args)
 	case "add":
@@ -604,6 +606,25 @@ func (m *Model) commandOnNode(cmd string, args []string) tea.Cmd {
 	tool := wire.ToolShell
 	if len(rest) > 0 {
 		tool = wire.Tool(rest[0])
+	}
+	return m.startHandoff(n, tool)
+}
+
+// commandTool is `btop <node>` or `bmon <node>`: exactly one argument, checked
+// before the node is resolved, and the guest refusal of the keys.
+func (m *Model) commandTool(tool wire.Tool, args []string) tea.Cmd {
+	if len(args) != 1 {
+		m.notice = notice{text: "usage: " + string(tool) + " <node>", isErr: true}
+		return nil
+	}
+	n, err := m.resolveNode(args[0])
+	if err != nil {
+		m.notice = notice{text: err.Error(), isErr: true}
+		return nil
+	}
+	if isGuest(n) {
+		m.notice = guestRefusal(n)
+		return nil
 	}
 	return m.startHandoff(n, tool)
 }
