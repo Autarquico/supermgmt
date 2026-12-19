@@ -43,7 +43,8 @@ type harnessOptions struct {
 	peer   PeerLookup
 	uid    *uint32
 	cached Residency
-	keys   app.Keys // nil leaves key management unwired
+	keys   app.Keys       // nil leaves key management unwired
+	policy *policy.Policy // nil: the built-in policy
 	// proxmox builds the Proxmox discovery service from the harness's app
 	// configuration; nil leaves it unwired.
 	proxmox func(app.Config) *app.ProxmoxSync
@@ -73,9 +74,12 @@ func newHarness(t *testing.T, opts ...func(*harnessOptions)) *harness {
 	h := &harness{t: t, db: db, ids: ids, socket: filepath.Join(dir, "s"), caller: ids.NewID()}
 	h.seedCaller(o.roles, clock)
 
-	pol, err := policy.Default()
-	if err != nil {
-		t.Fatal(err)
+	pol := o.policy
+	if pol == nil {
+		var err error
+		if pol, err = policy.Default(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	cfg := app.Config{DB: db, Clock: clock, IDs: ids, Policy: pol, Credentials: app.LocalSocketCredentials{}}
 	h.server = h.build(cfg, o)
