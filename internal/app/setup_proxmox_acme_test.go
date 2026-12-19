@@ -160,7 +160,7 @@ func TestProxmoxSetupWithoutAServedFileNamesWhatAClusterCALeafNames(t *testing.T
 	err := ps.setupProxmox()
 
 	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
-	for _, want := range []string{"names none of localhost, 127.0.0.1 or ", "renamed.example.com"} {
+	for _, want := range []string{"names none of localhost, 127.0.0.1 or ", "no pveproxy-ssl.pem to vouch for another name", "renamed.example.com"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error lacks %q: %v", want, err)
 		}
@@ -198,6 +198,47 @@ func TestProxmoxSetupRefusesALeafSwappedAfterDiscoveryWithoutSendingTheToken(t *
 
 	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
 	if relaysSinceLoad.Load() < 2 || !strings.Contains(err.Error(), "not the one expected") {
+		t.Errorf("the proof did not refuse the swapped leaf: %v", err)
+	}
+	if got := other.authorizations(); len(got) != 0 {
+		t.Errorf("a request carried the token to the swapped leaf: %q", got)
+	}
+	ps.requireNothingRecordedAndNoTokenSent()
+}
+
+func TestProxmoxSetupWithAServedFileRefusesAClusterSignedLeafThatIsNotIt(t *testing.T) {
+	ps := newProxmoxSetting(t, []string{"localhost"})
+	ps.dialer.as("admin").reply(templates.PVEServedCertStep+templates.SudoVariantSuffix, leafPEM(ps.ca.issue(t, []string{"localhost"})))
+
+	err := ps.setupProxmox()
+
+	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
+	if !strings.Contains(err.Error(), "not the one the host is configured with") {
+		t.Errorf("error = %v", err)
+	}
+	ps.requireNothingRecordedAndNoTokenSent()
+}
+
+func TestProxmoxSetupRefusesAClusterSignedLeafSwappedAfterDiscoveryWithoutSendingTheToken(t *testing.T) {
+	ps := newProxmoxSetting(t, []string{"localhost"})
+	configured := ps.ca.issue(t, []string{"localhost"})
+	ps.serve(configured)
+	ps.dialer.as("admin").reply(templates.PVEServedCertStep+templates.SudoVariantSuffix, leafPEM(configured))
+	genuine := ps.api
+	other := newPVEAPI(t, ps.ca.issue(t, []string{"localhost"}), func() string { return "unused" })
+	// Discovery wins at localhost with one handshake: every relay after it is the proof's.
+	var relays atomic.Int32
+	ps.dialer.relay = func(ctx context.Context, target ssh.Target, relay templates.Relay) (net.Conn, error) {
+		if relays.Add(1) > 1 {
+			return other.relay(ctx, target, relay)
+		}
+		return genuine.relay(ctx, target, relay)
+	}
+
+	err := ps.setupProxmox()
+
+	wantError(t, err, smerr.CodeCapabilityUnavailable, "")
+	if relays.Load() < 2 || !strings.Contains(err.Error(), "not the one expected") {
 		t.Errorf("the proof did not refuse the swapped leaf: %v", err)
 	}
 	if got := other.authorizations(); len(got) != 0 {
