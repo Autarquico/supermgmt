@@ -37,7 +37,7 @@ IF_GO := @[ -z "$(HAS_GO)" ] && echo "no Go packages yet; skipping" ||
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-race test-pty test-daemon-peer lint lint-workflows vuln generate integration \
-	integration-fixtures cross-build api-check e2e e2e-server e2e-install e2e-appliance e2e-upgrade e2e-mcp snapshot release-check install-test \
+	integration-fixtures cross-build api-check e2e e2e-server e2e-install e2e-appliance e2e-upgrade e2e-mcp snapshot release-check install-test install-old-openssh keyring-test \
 	fuzz fuzz-inventory race-stress secrets-scan licenses \
 	reproducible migration-fixtures migration-test e2e-lifecycle-container e2e-lifecycle-vm e2e-lifecycle-macos \
 	e2e-crash e2e-chain brew-formula docs-check site site-check site-audit
@@ -134,6 +134,12 @@ install-test: ## Run the install.sh tamper matrix under dash and bash (needs she
 	shellcheck -x test/install/*.sh
 	shellcheck packaging/ci/*.sh
 	@set -e; for sh in dash bash; do test/install/run.sh $$sh; done
+
+install-old-openssh: ## install.sh on Debian 10 (OpenSSH 7.9) refuses with exit 4 before any download (needs Docker)
+	test/install/old-openssh.sh
+
+keyring-test: ## The secret-tool credential store against a real gnome-keyring and D-Bus session (needs Docker)
+	test/install/keyring.sh
 
 fuzz: ## Fuzz one shard of the inventory for FUZZTIME per target (FUZZ_SHARD of FUZZ_SHARDS; default: all targets)
 	FUZZTIME=$(FUZZTIME) scripts/fuzz.sh shard $(FUZZ_SHARD) $(FUZZ_SHARDS)
